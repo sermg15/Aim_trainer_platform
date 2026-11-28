@@ -24,6 +24,7 @@ def run_git(*args):
         ["git", *args],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=True
     )
     return result.stdout.strip()

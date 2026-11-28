@@ -85,10 +85,17 @@ pipeline {
                     python3 DevOps/documentation/generate_context.py \
                         --base "origin/$CHANGE_TARGET" \
                         --output DevOps/documentation/output/context.json
+
+                    echo "=== Generating Markdown documentation ==="
+
+                    python3 DevOps/documentation/generate_documentation.py \
+                        --input DevOps/documentation/output/context.json \
+                        --output DevOps/documentation/output/documentation.md
                 '''
 
                 archiveArtifacts(
-                    artifacts: 'DevOps/documentation/output/context.json',
+                    artifacts: 'DevOps/documentation/output/context.json,
+                        DevOps/documentation/output/documentation.md',
                     fingerprint: true
                 )
             }
