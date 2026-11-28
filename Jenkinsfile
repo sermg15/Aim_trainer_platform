@@ -94,8 +94,7 @@ pipeline {
                 '''
 
                 archiveArtifacts(
-                    artifacts: 'DevOps/documentation/output/context.json,
-                        DevOps/documentation/output/documentation.md',
+                    artifacts: 'DevOps/documentation/output/context.json,DevOps/documentation/output/documentation.md',
                     fingerprint: true
                 )
             }
