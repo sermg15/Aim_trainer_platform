@@ -2,6 +2,7 @@ import argparse
 import json
 import re
 import subprocess
+import os
 
 from datetime import datetime, timezone
 from pathlib import Path
@@ -132,7 +133,14 @@ def generate_context(base_ref, head_ref, include_diff=False):
     diff = get_diff(base, head, include_diff)
 
     branch = run_git("branch", "--show-current")
-    repository = Path(run_git("rev-parse", "--show-toplevel"))
+
+    source_branch = os.getenv("CHANGE_BRANCH") or branch
+    target_branch = os.getenv("CHANGE_TARGET")
+    if not target_branch:
+        target_branch = base_ref.removeprefix("origin/")
+
+    repo_url = run_git("remote", "get-url", "origin")
+    repo_name = repo_url.rstrip("/").removesuffix(".git").split("/")[-1]
 
     return {
         "contextVersion": CONTEXT_VERSION,
@@ -140,9 +148,9 @@ def generate_context(base_ref, head_ref, include_diff=False):
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "taskIds": extract_task_ids(commits),
         "repository": {
-            "name": repository.name,
-            "sourceBranch": branch or None,
-            "targetBranch": None,
+            "name": repo_name,
+            "sourceBranch": source_branch,
+            "targetBranch": target_branch,
             "headCommit": head
         },
         "pullRequest": None,
