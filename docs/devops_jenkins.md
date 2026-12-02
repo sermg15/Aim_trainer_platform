@@ -2,8 +2,6 @@
 
 Este documento describe las prácticas DevOps utilizadas en Aim Trainer Platform y su evolución durante el desarrollo del proyecto.
 
-El objetivo no es incorporar todas las herramientas de automatización desde el inicio, sino ampliar progresivamente el proceso de integración y validación conforme evolucionan los distintos componentes de la plataforma.
-
 ## Entorno Jenkins
 
 Jenkins se ejecuta localmente mediante un contenedor Docker sobre Docker Desktop.
@@ -156,26 +154,18 @@ SUCCESS / FAILURE
 
 ## Multibranch Pipeline
 
-Jenkins utiliza un **Multibranch Pipeline** conectado al repositorio mediante GitHub Branch Source.
-
-Esta configuración permite descubrir automáticamente las ramas del repositorio que contienen un `Jenkinsfile`.
-
-Cada rama descubierta dispone de su propio subjob dentro del Multibranch Pipeline.
+Jenkins utiliza un **Multibranch Pipeline** conectado al repositorio mediante GitHub Branch Source. En este apartado se identifican los pull request abiertos en el repositorio para crear una ejecución por cada uno de ellos. Estas PR son las que se trakean para lanzar una ejecución por cada pull.
 
 La estructura conceptual es:
 
 ```text
 AimTrainer-Multibranch
 │
-├── main
-├── develop
-├── feature/...
+├── PR #15: Feature/(...)
 └── ...
 ```
 
-Cada subjob ejecuta el `Jenkinsfile` correspondiente a la revisión de la rama analizada.
-
-Esto evita tener que crear y mantener manualmente un job independiente para cada rama.
+Cada subjob ejecuta el `Jenkinsfile` correspondiente de la PR analizada. 
 
 ## Ejecución automática mediante webhook
 
@@ -215,7 +205,7 @@ Al utilizar un Quick Tunnel, la URL pública puede cambiar cuando se reinicia el
 /github-webhook/
 ```
 
-Una vez configurado, un `push` a una rama descubierta por Jenkins provoca automáticamente una nueva ejecución del pipeline sin necesidad de iniciarla manualmente.
+Una vez configurado, un `push` a una rama es Jenkins el que decide si se lanza un job o no. Si ese push está dentro de un evento `pull request` sí que se lanza una ejecución. En caso contrario no lo hará. 
 
 ## Imagen Docker personalizada de Jenkins
 
@@ -383,6 +373,159 @@ En la implementación actual, la validación JSON se ejecuta cada vez que se eje
 
 En futuras iteraciones podrá condicionarse a cambios relacionados con el contrato JSON, el script de validación, los archivos de prueba o el código de exportación de Unity.
 
+
+## Iteración 2 — Automatización documental
+
+Durante la Iteración 2 se incorpora un sistema de generación automática de documentación técnica a partir de los cambios realizados en el repositorio Git.
+
+El objetivo es disponer de un registro estructurado de los cambios introducidos durante el desarrollo, vinculándolos a los commits, archivos modificados y tareas del proyecto.
+
+La solución utiliza scripts Python ejecutados desde Jenkins y no depende de servicios externos de inteligencia artificial ni de APIs para generar la documentación.
+
+### Ejecución mediante Pull Requests
+
+Se modifica la configuración del Multibranch Pipeline para orientar la ejecución automática a los Pull Requests del repositorio.
+
+GitHub notifica a Jenkins los eventos de `push` y `pull_request` mediante el webhook configurado anteriormente.
+
+Jenkins utiliza GitHub Branch Source para descubrir los Pull Requests y crear los jobs correspondientes. Los nuevos commits añadidos a un PR abierto provocan una nueva ejecución de su job.
+
+Por ejemplo, un Pull Request desde `feature/automatic-documentation-pipeline` hacia `develop` genera un job denominado `PR-15`.
+
+Esta configuración permite ejecutar las validaciones sobre los cambios propuestos antes de integrarlos, evitando la necesidad de crear manualmente un job para cada rama.
+
+El stage documental se limita a estas ejecuciones mediante la condición:
+
+```groovy
+when {
+    changeRequest()
+}
+```
+
+### Generación del contexto Git
+
+Se incorpora el script:
+
+```text
+DevOps/documentation/generate_context.py
+```
+
+Su función es obtener información estructurada de los cambios realizados en una rama respecto a su referencia base.
+
+Para ello utiliza comandos Git, incluyendo `git merge-base`, `git log` y `git diff`.
+
+La información obtenida incluye:
+
+- Nombre del repositorio.
+- Rama de origen y rama de destino.
+- Commit analizado.
+- Fecha de generación del contexto.
+- Commits incluidos y sus mensajes.
+- Identificadores de tareas `TFG-XX` detectados en los mensajes.
+- Archivos modificados y tipo de cambio.
+- Contenido opcional del diff.
+
+Los datos se almacenan en `context.json`, utilizando el contrato de contexto documental v1.0 definido para el proyecto.
+
+El script puede ejecutarse tanto localmente como desde Jenkins. En los jobs de Pull Request aprovecha las variables de entorno `CHANGE_BRANCH` y `CHANGE_TARGET` para identificar las ramas involucradas.
+
+El contenido completo del diff es opcional, de manera que puede omitirse cuando no es necesario incluir grandes cantidades de código.
+
+### Generación del documento Markdown
+
+Se incorpora un segundo script:
+
+```text
+DevOps/documentation/generate_documentation.py
+```
+
+Este programa lee el archivo `context.json` y construye un documento Markdown mediante una estructura predefinida.
+
+El documento generado contiene:
+
+- Información general del repositorio y las ramas.
+- Identificadores de las tareas relacionadas.
+- Commits y sus mensajes.
+- Relación de archivos modificados.
+- Información de CI, cuando está disponible en el contexto.
+
+La transformación es determinista: el mismo contexto produce el mismo contenido Markdown.
+
+El programa no interpreta semánticamente el código ni genera descripciones adicionales de las funcionalidades. Organiza los datos obtenidos directamente del repositorio, evitando introducir información que no esté respaldada por el contexto.
+
+### Integración con Jenkins
+
+Se añade el stage `Automated documentation` al `Jenkinsfile`, después de las validaciones existentes.
+
+Dentro de este stage se ejecutan los dos scripts Python de forma secuencial.
+
+El flujo implementado es:
+
+```text
+Pull Request abierto o actualizado
+              ↓
+      Webhook de GitHub
+              ↓
+    Jenkins Multibranch Pipeline
+              ↓
+      Validaciones existentes
+              ↓
+      Automated documentation
+              ↓
+       generate_context.py
+              ↓
+          context.json
+              ↓
+    generate_documentation.py
+              ↓
+        documentation.md
+              ↓
+       archiveArtifacts
+              ↓
+     Artefactos del build
+```
+
+La primera ejecución genera el JSON a partir del historial Git y la segunda utiliza ese archivo para crear el documento Markdown.
+
+Si uno de los scripts devuelve un error durante su ejecución, el stage falla y Jenkins refleja el resultado.
+
+### Archivado de artefactos
+
+Los archivos generados se conservan mediante la funcionalidad `archiveArtifacts` de Jenkins:
+
+```groovy
+archiveArtifacts(
+    artifacts: 'DevOps/documentation/output/context.json,DevOps/documentation/output/documentation.md',
+    fingerprint: true
+)
+```
+
+De esta forma ambos documentos quedan asociados a la ejecución del pipeline y pueden consultarse o descargarse posteriormente.
+
+Los archivos generados no se incorporan automáticamente al repositorio Git ni se publican en Notion.
+
+Su revisión e incorporación a la documentación permanente del proyecto se realizan manualmente.
+
+### Validación del funcionamiento
+
+La integración se comprobó mediante el Pull Request #15, correspondiente al desarrollo del sistema de automatización documental.
+
+Durante las pruebas se verificó:
+
+- Descubrimiento y ejecución del job del Pull Request.
+- Nueva ejecución al incorporar commits al PR.
+- Ejecución correcta de los stages de validación existentes.
+- Generación de `context.json` desde Jenkins.
+- Generación de `documentation.md` a partir del JSON.
+- Publicación de ambos archivos como artefactos.
+- Identificación correcta del repositorio y las ramas.
+- Representación de las tareas, commits y archivos modificados.
+- Conservación de los caracteres especiales y tildes en la documentación generada.
+
+La generación del informe no incorpora automáticamente el número, título o descripción del PR, ni el resultado final del propio build. Estos datos se mantienen como campos opcionales del contrato y podrán incorporarse en futuras ampliaciones.
+
+Con esta implementación se dispone de un proceso automatizado de documentación técnica integrado en el sistema de integración continua, basado en información verificable y sin necesidad de intervención manual para generar los archivos.
+
 ## Pipeline actual
 
 Tras las ampliaciones de la Iteración 1, el pipeline contiene actualmente las siguientes etapas principales:
@@ -398,16 +541,14 @@ Build information
       ↓
 Validate JSON
       ↓
+Automated documentation
+      ↓
 SUCCESS / FAILURE
 ```
 
 Cada ejecución queda asociada a una rama y a un commit concreto del repositorio.
 
 ## Evolución prevista
-
-### Iteración 2
-
-Se incorporará la automatización relacionada con documentación.
 
 ### Iteración 3
 
