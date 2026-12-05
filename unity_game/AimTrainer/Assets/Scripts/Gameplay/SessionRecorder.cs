@@ -25,7 +25,7 @@ public class SessionRecorder : MonoBehaviour
         currentSession.maxTargets = maxTargets;
         currentSession.targetLifetimeSeconds = targetLifetimeSeconds;
 
-        sessionStartTime = Time.realtimeSinceStartup;
+        sessionStartTime = Time.time;
 
         Debug.Log(
             $"[SESSION START] " +
@@ -170,9 +170,14 @@ public class SessionRecorder : MonoBehaviour
         ExportToJson();
     }
 
+    public void CancelSession()
+    {
+        currentSession = null;
+    }
+
     private float GetElapsedTimeMs()
     {
-        return (Time.realtimeSinceStartup - sessionStartTime) * 1000f;
+        return (Time.time - sessionStartTime) * 1000f;
     }
 
     private void ExportToJson()
