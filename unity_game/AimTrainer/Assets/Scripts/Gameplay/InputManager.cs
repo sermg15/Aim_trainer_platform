@@ -40,10 +40,18 @@ public class InputManager : MonoBehaviour
             return;
 
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        {
+            Debug.LogWarning("Click ignored: Pointer is over a UI element.");
             return;
+        }
+            
 
-        if (!RectTransformUtility.RectangleContainsScreenPoint(gameplayArea, Input.mousePosition))
+        if (!RectTransformUtility.RectangleContainsScreenPoint(gameplayArea, Input.mousePosition, mainCamera))
+        {
+            Debug.LogWarning("Click ignored: Pointer is outside the gameplay area.");
             return;
+        }
+            
 
         Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
 

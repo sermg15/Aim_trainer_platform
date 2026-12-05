@@ -15,8 +15,9 @@ public class MenuManager : MonoBehaviour
     [SerializeField] private GameObject confirmMenu;
     [SerializeField] private GameObject helpMenu;
 
-    // Reference to HID gameplay 
+    // Reference to HUD gameplay and gameplayArea
     [SerializeField] private GameObject gameplayHUD;
+    [SerializeField] private GameObject gameplayArea;
 
     // Reference to the GameManager
     [SerializeField] private GameManager gameManager;
@@ -27,8 +28,12 @@ public class MenuManager : MonoBehaviour
 
     private void Awake()
     {
+        gameManager.OnGameEnded += EndGame;
+
         // Ensure all menus are hidden at the start
         HideAllMenus();
+        gameplayArea.SetActive(false);
+        gameplayHUD.SetActive(false);
         ShowMainMenu();
     }
     private void HideAllMenus()
@@ -74,8 +79,7 @@ public class MenuManager : MonoBehaviour
     }
 
     public void ShowGameSummary()
-    {
-        gameplayHUD.SetActive(false);
+    { 
         HideAllMenus();
         gameSummaryMenu.SetActive(true);
     }
@@ -154,6 +158,7 @@ public class MenuManager : MonoBehaviour
 
         HideAllMenus();
         gameplayHUD.SetActive(true);
+        gameplayArea.SetActive(true);
 
         gameManager.StartGame(settings);
     }
@@ -181,6 +186,14 @@ public class MenuManager : MonoBehaviour
         gameManager.CancelGame();
 
         gameplayHUD.SetActive(false);
+        gameplayArea.SetActive(false);
         ShowMainMenu();
+    }
+
+    public void EndGame()
+    {
+        gameplayHUD.SetActive(false);
+        gameplayArea.SetActive(false);
+        ShowGameSummary();
     }
 }
