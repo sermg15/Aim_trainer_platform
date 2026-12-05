@@ -19,21 +19,26 @@ public class GameManager : MonoBehaviour
 
     private const string playerId = "TestPlayer";
 
+    // Event to notify when the game has ended
+    public event System.Action OnGameEnded;
+
     private void Awake()
     {
         targetManager.OnGameFinished += EndGame;
         inGame = false;
+        isPaused = false;
     }
 
     public void StartGame(GameSettings settings)
     {
+        Time.timeScale = 1f;
+        isPaused = false;
         inGame = true;
 
         targetManager.maxTargets = settings.maxTargets;
 
         sessionRecorder.StartSession(playerId, targetManager.maxTargets, targetManager.maxLifetime);
 
-        settingsMenu.SetActive(false);
         scoreManager.resetScores();
         targetManager.StartGame();
 
@@ -61,9 +66,12 @@ public class GameManager : MonoBehaviour
     public void EndGame()
     {
         inGame = false;
-        //scoreManager.PrintResults();
+        isPaused = false;
+        Time.timeScale = 1f;
+
         sessionRecorder.EndSession();
-        settingsMenu.SetActive(true);
+
+        OnGameEnded?.Invoke();
     }
 
     public void CancelGame()
@@ -73,9 +81,12 @@ public class GameManager : MonoBehaviour
         isPaused = false;
         inGame = false;
 
-        StopAllCoroutines();
-
         targetManager.ClearTargets();
         sessionRecorder.CancelSession();
+    }
+
+    private void OnDestroy()
+    {
+        targetManager.OnGameFinished -= EndGame;
     }
 }
