@@ -36,6 +36,7 @@ public class GameManager : MonoBehaviour
         inGame = true;
 
         targetManager.maxTargets = settings.maxTargets;
+        targetManager.targetSizeMultiplier = settings.targetSize;
 
         sessionRecorder.StartSession(playerId, targetManager.maxTargets, targetManager.maxLifetime);
 

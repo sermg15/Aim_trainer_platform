@@ -17,6 +17,7 @@ public class TargetManager : MonoBehaviour
     public int targetId = 0;
     public int maxTargets = 30;
     public float maxLifetime = 1.5f;
+    public float targetSizeMultiplier = 1.0f;   
 
     public event Action OnGameFinished;
 
@@ -42,6 +43,7 @@ public class TargetManager : MonoBehaviour
     public void SpawnTarget(Vector3 position)
     {
         GameObject instance = Instantiate(targetPrefab, position, Quaternion.identity);
+        instance.transform.localScale *= targetSizeMultiplier;
         activeTargets.Add(instance);
 
         var targetComponent = instance.GetComponent<Target>();

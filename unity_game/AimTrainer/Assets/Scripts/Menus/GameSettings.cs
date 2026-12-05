@@ -6,4 +6,5 @@ using UnityEngine;
 public class GameSettings
 {
     public int maxTargets = 30;
+    public float targetSize;
 }

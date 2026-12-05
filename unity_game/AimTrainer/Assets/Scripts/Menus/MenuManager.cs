@@ -13,15 +13,24 @@ public class MenuManager : MonoBehaviour
     [SerializeField] private GameObject gameSummaryMenu;
     [SerializeField] private GameObject pauseMenu;
     [SerializeField] private GameObject confirmMenu;
+    [SerializeField] private GameObject helpMenu;
 
     // Reference to HID gameplay 
     [SerializeField] private GameObject gameplayHUD;
 
+    // Reference to the GameManager
     [SerializeField] private GameManager gameManager;
-    [SerializeField] private TMP_Dropdown targetsDropdown;
-    [SerializeField] private GameObject helpMenu;
-    
 
+    // References to the dropdowns for game settings
+    [SerializeField] private TMP_Dropdown targetsDropdown;
+    [SerializeField] private TMP_Dropdown targetSizeDropdown;
+
+    private void Awake()
+    {
+        // Ensure all menus are hidden at the start
+        HideAllMenus();
+        ShowMainMenu();
+    }
     private void HideAllMenus()
     {
         mainMenu.SetActive(false);
@@ -111,14 +120,37 @@ public class MenuManager : MonoBehaviour
     {
         GameSettings settings = new GameSettings();
         string selectedOption = targetsDropdown.options[targetsDropdown.value].text;
+        string selectedSize = targetSizeDropdown.options[targetSizeDropdown.value].text;
 
         if (!int.TryParse(selectedOption, out int maxTargets))
         {
             Debug.LogError("Invalid number of targets");
             return;
         }
+        
+        float targetSizeMultiplier;
+
+        switch (selectedSize)
+        {
+            case "Small":
+                targetSizeMultiplier = 0.75f;
+                break;
+
+            case "Medium":
+                targetSizeMultiplier = 1.0f;
+                break;
+
+            case "Large":
+                targetSizeMultiplier = 1.25f;
+                break;
+
+            default:
+                targetSizeMultiplier = 1.0f;
+                break;
+        }
 
         settings.maxTargets = maxTargets;
+        settings.targetSize = targetSizeMultiplier;
 
         HideAllMenus();
         gameplayHUD.SetActive(true);
