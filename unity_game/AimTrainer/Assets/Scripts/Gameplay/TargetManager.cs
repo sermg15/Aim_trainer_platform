@@ -120,6 +120,17 @@ public class TargetManager : MonoBehaviour
         maxTargets = value;
     }
 
+    public void ClearTargets()
+    {
+        for (int i = activeTargets.Count - 1; i >= 0; i--)
+        {
+            RemoveTarget(activeTargets[i]);
+        }
+
+        activeTargets.Clear();
+        targetId = 0;
+    }
+
     public void StartGame()
     {
         targetId = 0;

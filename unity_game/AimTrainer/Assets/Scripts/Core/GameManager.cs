@@ -11,7 +11,11 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject settingsMenu;
     [SerializeField] private SessionRecorder sessionRecorder;
 
-    public bool inGame;
+    private bool isPaused = false;
+    private bool inGame;
+
+    public bool IsPaused => isPaused;
+    public bool InGame => inGame;
 
     private const string playerId = "TestPlayer";
 
@@ -36,11 +40,42 @@ public class GameManager : MonoBehaviour
         Debug.Log("Targets set to: " + targetManager.maxTargets);
     }
 
+    public void PauseGame()
+    {
+        if (!inGame || isPaused) 
+            return;
+
+        Time.timeScale = 0f;
+        isPaused = true;
+    }
+
+    public void ContinueGame()
+    {
+        if (!inGame || !isPaused)
+            return;
+
+        Time.timeScale = 1f;
+        isPaused = false;
+    }
+
     public void EndGame()
     {
         inGame = false;
         //scoreManager.PrintResults();
         sessionRecorder.EndSession();
         settingsMenu.SetActive(true);
+    }
+
+    public void CancelGame()
+    {
+        Time.timeScale = 1f;
+
+        isPaused = false;
+        inGame = false;
+
+        StopAllCoroutines();
+
+        targetManager.ClearTargets();
+        sessionRecorder.CancelSession();
     }
 }
