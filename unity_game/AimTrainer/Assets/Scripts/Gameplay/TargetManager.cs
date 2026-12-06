@@ -18,8 +18,12 @@ public class TargetManager : MonoBehaviour
     public int maxTargets = 30;
     public float maxLifetime = 1.5f;
     public float targetSizeMultiplier = 1.0f;   
-
+    
+    // Event notification
     public event Action OnGameFinished;
+    public event Action<int> OnTargetSpawned;
+    public event Action OnTargetHit;
+    public event Action OnTargetTimeout;
 
     public Vector3 calculateTargetPosition()
     {
@@ -49,7 +53,6 @@ public class TargetManager : MonoBehaviour
         var targetComponent = instance.GetComponent<Target>();
         if (targetComponent != null)
         {
-            // Suscribimos con métodos nombrados para poder desuscribirlos después
             targetComponent.OnExpired += HandleTargetExpired;
             targetComponent.OnHit += HandleTargetClicked;
 
@@ -75,12 +78,14 @@ public class TargetManager : MonoBehaviour
 
         SpawnTarget(calculateTargetPosition());
         targetId++;
+
+        OnTargetSpawned?.Invoke(targetId); //after incrementing targetId, so it represents till 30/30 (for example)
     }
 
     private void HandleTargetClicked(Target t)
     {
-        //scoreManager.RegisterHit();
         sessionRecorder.RegisterHit(t.TargetId);
+        OnTargetHit?.Invoke();
 
         RemoveTarget(t.gameObject);
 
@@ -89,8 +94,8 @@ public class TargetManager : MonoBehaviour
 
     private void HandleTargetExpired(Target t)
     {
-        //scoreManager.RegisterMiss();
         sessionRecorder.RegisterTimeout(t.TargetId);
+        OnTargetTimeout?.Invoke();
 
         RemoveTarget(t.gameObject);
 

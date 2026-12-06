@@ -180,6 +180,53 @@ public class SessionRecorder : MonoBehaviour
         return (Time.time - sessionStartTime) * 1000f;
     }
 
+    public float GetAverageReactionTime()
+    {
+        if (currentSession == null)
+            return 0f;
+
+        var hitTargets = currentSession.targets.FindAll(
+            t => t.result == "hit" && t.reactionTimeMs.HasValue
+        );
+
+        if (hitTargets.Count == 0)
+            return 0f;
+
+        float total = 0f;
+
+        foreach (var target in hitTargets)
+        {
+            total += target.reactionTimeMs.Value;
+        }
+
+        return total / hitTargets.Count;
+    }
+
+    public float GetBestReactionTime()
+    {
+        if (currentSession == null)
+            return 0f;
+
+        float best = float.MaxValue;
+        bool found = false;
+
+        foreach (var target in currentSession.targets)
+        {
+            if (target.result == "hit" &&
+                target.reactionTimeMs.HasValue)
+            {
+                if (target.reactionTimeMs.Value < best)
+                {
+                    best = target.reactionTimeMs.Value;
+                }
+
+                found = true;
+            }
+        }
+
+        return found ? best : 0f;
+    }
+
     private void ExportToJson()
     {
         string json = JsonConvert.SerializeObject(

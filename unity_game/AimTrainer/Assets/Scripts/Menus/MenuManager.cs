@@ -26,6 +26,9 @@ public class MenuManager : MonoBehaviour
     [SerializeField] private TMP_Dropdown targetsDropdown;
     [SerializeField] private TMP_Dropdown targetSizeDropdown;
 
+    // Reference to the GameSummaryUI for updating the summary
+    [SerializeField] private GameSummaryUI gameSummaryUI;
+
     private void Awake()
     {
         gameManager.OnGameEnded += EndGame;
@@ -82,6 +85,7 @@ public class MenuManager : MonoBehaviour
     { 
         HideAllMenus();
         gameSummaryMenu.SetActive(true);
+        gameSummaryUI.UpdateSummary();
     }
 
     public void PauseGame()

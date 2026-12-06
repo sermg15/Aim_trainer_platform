@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,11 +7,13 @@ using UnityEngine.EventSystems;
 public class InputManager : MonoBehaviour
 {
     [SerializeField] private Camera mainCamera;
-    [SerializeField] private float maxRayDistance = 100f;
     [SerializeField] private ScoreManager scoreManager;
     [SerializeField] private GameManager gameManager;
     [SerializeField] private SessionRecorder sessionRecorder;
     [SerializeField] private RectTransform gameplayArea;
+
+    // Event to call when a miss click is registered
+    public event Action OnMissedClick;
 
     private void Awake()
     {
@@ -81,6 +84,7 @@ public class InputManager : MonoBehaviour
                     normalizedPos,
                     false
                 );
+                OnMissedClick?.Invoke();
             }
         }
         else
@@ -95,6 +99,8 @@ public class InputManager : MonoBehaviour
                 normalizedPos,
                 false
             );
+
+            OnMissedClick?.Invoke();
         }
     }
 }

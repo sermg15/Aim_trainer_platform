@@ -10,6 +10,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private TargetManager targetManager;
     [SerializeField] private GameObject settingsMenu;
     [SerializeField] private SessionRecorder sessionRecorder;
+    [SerializeField] private InputManager inputManager;
+    [SerializeField] private HUDController hudController;
 
     private bool isPaused = false;
     private bool inGame;
@@ -22,9 +24,21 @@ public class GameManager : MonoBehaviour
     // Event to notify when the game has ended
     public event System.Action OnGameEnded;
 
+    // Reference to Game Data script
+    private GameData gameData = new GameData();
+    public GameData GameData => gameData;
+
+    // Check time while game is running
+    private float gameStartTime;
+
     private void Awake()
     {
         targetManager.OnGameFinished += EndGame;
+        targetManager.OnTargetSpawned += HandleTargetSpawned;
+        targetManager.OnTargetHit += HandleTargetHit;
+        targetManager.OnTargetTimeout += HandleTargetTimeout;
+        inputManager.OnMissedClick += HandleTargetMiss;
+
         inGame = false;
         isPaused = false;
     }
@@ -34,16 +48,26 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 1f;
         isPaused = false;
         inGame = true;
+        gameStartTime = Time.time;
 
         targetManager.maxTargets = settings.maxTargets;
         targetManager.targetSizeMultiplier = settings.targetSize;
 
+        gameData.Reset(settings.maxTargets);
+
         sessionRecorder.StartSession(playerId, targetManager.maxTargets, targetManager.maxLifetime);
 
-        scoreManager.resetScores();
         targetManager.StartGame();
 
         Debug.Log("Targets set to: " + targetManager.maxTargets);
+    }
+
+    public void Update()
+    {
+        if (!inGame || isPaused)
+            return;
+
+        gameData.elapsedTimeSeconds = Time.time - gameStartTime;
     }
 
     public void PauseGame()
@@ -70,6 +94,8 @@ public class GameManager : MonoBehaviour
         isPaused = false;
         Time.timeScale = 1f;
 
+        CalculateFinalGameData();
+
         sessionRecorder.EndSession();
 
         OnGameEnded?.Invoke();
@@ -86,8 +112,41 @@ public class GameManager : MonoBehaviour
         sessionRecorder.CancelSession();
     }
 
+    private void HandleTargetSpawned(int currentTarget)
+    {
+        gameData.currentTarget = currentTarget;
+    }
+
+    private void HandleTargetHit()
+    {
+        gameData.hits++;
+    }
+
+    private void HandleTargetTimeout()
+    {
+        gameData.timeouts++;
+    }
+
+    private void HandleTargetMiss()
+    {
+        gameData.missedClicks++;
+    }
+
+    private void CalculateFinalGameData()
+    {
+        int totalClicks = gameData.hits + gameData.missedClicks;
+
+        gameData.accuracy = totalClicks > 0 ? (float)gameData.hits / totalClicks * 100f : 0f;
+        gameData.averageReactionMs = sessionRecorder.GetAverageReactionTime();
+        gameData.bestReactionMs = sessionRecorder.GetBestReactionTime();
+    }
+
     private void OnDestroy()
     {
         targetManager.OnGameFinished -= EndGame;
+        targetManager.OnTargetSpawned -= HandleTargetSpawned;
+        targetManager.OnTargetHit -= HandleTargetHit;
+        targetManager.OnTargetTimeout -= HandleTargetTimeout;
+        inputManager.OnMissedClick -= HandleTargetMiss;
     }
 }
