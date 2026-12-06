@@ -49,7 +49,7 @@ public class InputManager : MonoBehaviour
         }
             
 
-        if (!RectTransformUtility.RectangleContainsScreenPoint(gameplayArea, Input.mousePosition, mainCamera))
+        if (!RectTransformUtility.RectangleContainsScreenPoint(gameplayArea, Input.mousePosition))
         {
             Debug.LogWarning("Click ignored: Pointer is outside the gameplay area.");
             return;
