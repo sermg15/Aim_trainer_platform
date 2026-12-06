@@ -10,10 +10,7 @@ public class SessionRecorder : MonoBehaviour
 
     private float sessionStartTime;
 
-    public void StartSession(
-        string playerId,
-        int maxTargets,
-        float targetLifetimeSeconds)
+    public void StartSession(string playerId, int maxTargets, float targetLifetimeSeconds, float targetSize)
     {
         currentSession = new SessionData();
 
@@ -24,6 +21,7 @@ public class SessionRecorder : MonoBehaviour
 
         currentSession.maxTargets = maxTargets;
         currentSession.targetLifetimeSeconds = targetLifetimeSeconds;
+        currentSession.targetSize = targetSize;
 
         sessionStartTime = Time.time;
 

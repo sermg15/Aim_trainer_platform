@@ -185,12 +185,11 @@ public class MenuManager : MonoBehaviour
         PauseMenu();
     }
 
-    public void CancelCurrentGame()
+    public void ConfirmExit()
     {
         gameManager.CancelGame();
-
-        gameplayHUD.SetActive(false);
         gameplayArea.SetActive(false);
+        gameplayHUD.SetActive(false);
         ShowMainMenu();
     }
 

@@ -10,6 +10,7 @@ public class SessionData
     public string timestamp;
     public int maxTargets;
     public float targetLifetimeSeconds;
+    public float targetSize;
 
     public List<TargetData> targets = new List<TargetData>();
     public List<ClickData> clicks = new List<ClickData>();

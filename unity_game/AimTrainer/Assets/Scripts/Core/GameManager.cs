@@ -55,7 +55,7 @@ public class GameManager : MonoBehaviour
 
         gameData.Reset(settings.maxTargets);
 
-        sessionRecorder.StartSession(playerId, targetManager.maxTargets, targetManager.maxLifetime);
+        sessionRecorder.StartSession(playerId, targetManager.maxTargets, targetManager.maxLifetime, settings.targetSize);
 
         targetManager.StartGame();
 
