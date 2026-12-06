@@ -49,6 +49,10 @@ public class MenuManager : MonoBehaviour
         gameSummaryMenu.SetActive(false);
         pauseMenu.SetActive(false);
         confirmMenu.SetActive(false);
+
+        // hide also gameplay HUD and gameplay area
+        gameplayHUD.SetActive(false);
+        gameplayArea.SetActive(false);
     }
 
     public void ShowMainMenu()
