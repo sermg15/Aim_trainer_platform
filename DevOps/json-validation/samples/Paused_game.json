@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "2.0",
+  "sessionId": "20261207_191851_980",
+  "playerId": "TestPlayer",
+  "timestamp": "2026-12-07T19:18:51.9809110Z",
+  "maxTargets": 10,
+  "targetLifetimeSeconds": 1.5,
+  "targetSize": 1.25,
+  "targets": [
+    {
+      "targetId": 0,
+      "spawnTimeMs": 0.0,
+      "despawnTimeMs": 593.3037,
+      "targetX": 0.2878959,
+      "targetY": 0.0956124961,
+      "result": "hit",
+      "reactionTimeMs": 593.3037
+    },
+    {
+      "targetId": 1,
+      "spawnTimeMs": 593.3037,
+      "despawnTimeMs": 1364.71936,
+      "targetX": 0.4780181,
+      "targetY": 0.307849526,
+      "result": "hit",
+      "reactionTimeMs": 771.415649
+    },
+    {
+      "targetId": 2,
+      "spawnTimeMs": 1364.71936,
+      "despawnTimeMs": 2032.32959,
+      "targetX": 0.211930454,
+      "targetY": 0.4605131,
+      "result": "hit",
+      "reactionTimeMs": 667.6102
+    },
+    {
+      "targetId": 3,
+      "spawnTimeMs": 2032.32959,
+      "despawnTimeMs": 3527.977,
+      "targetX": 0.8480232,
+      "targetY": 0.596010864,
+      "result": "hit",
+      "reactionTimeMs": 1495.64746
+    },
+    {
+      "targetId": 4,
+      "spawnTimeMs": 3527.977,
+      "despawnTimeMs": 4185.13867,
+      "targetX": 0.738575339,
+      "targetY": 0.0881545842,
+      "result": "hit",
+      "reactionTimeMs": 657.1616
+    },
+    {
+      "targetId": 5,
+      "spawnTimeMs": 4185.13867,
+      "despawnTimeMs": 4897.9873,
+      "targetX": 0.616817236,
+      "targetY": 0.669692039,
+      "result": "hit",
+      "reactionTimeMs": 712.848633
+    },
+    {
+      "targetId": 6,
+      "spawnTimeMs": 4897.9873,
+      "despawnTimeMs": 5384.079,
+      "targetX": 0.486610532,
+      "targetY": 0.48633638,
+      "result": "hit",
+      "reactionTimeMs": 486.0918
+    },
+    {
+      "targetId": 7,
+      "spawnTimeMs": 5384.079,
+      "despawnTimeMs": 6194.649,
+      "targetX": 0.149209172,
+      "targetY": 0.576353133,
+      "result": "hit",
+      "reactionTimeMs": 810.5698
+    },
+    {
+      "targetId": 8,
+      "spawnTimeMs": 6194.649,
+      "despawnTimeMs": 6853.653,
+      "targetX": 0.488601655,
+      "targetY": 0.67765,
+      "result": "hit",
+      "reactionTimeMs": 659.0039
+    },
+    {
+      "targetId": 9,
+      "spawnTimeMs": 6853.653,
+      "despawnTimeMs": 7289.12354,
+      "targetX": 0.4904496,
+      "targetY": 0.5151435,
+      "result": "hit",
+      "reactionTimeMs": 435.4707
+    }
+  ],
+  "clicks": [
+    {
+      "timeMs": 593.3037,
+      "posX": 0.270369858,
+      "posY": 0.08565073,
+      "hit": true,
+      "targetId": 0
+    },
+    {
+      "timeMs": 1364.71936,
+      "posX": 0.463083923,
+      "posY": 0.28921023,
+      "hit": true,
+      "targetId": 1
+    },
+    {
+      "timeMs": 2032.32959,
+      "posX": 0.213431582,
+      "posY": 0.479421616,
+      "hit": true,
+      "targetId": 2
+    },
+    {
+      "timeMs": 3527.977,
+      "posX": 0.8309927,
+      "posY": 0.595105648,
+      "hit": true,
+      "targetId": 3
+    },
+    {
+      "timeMs": 4185.13867,
+      "posX": 0.7365127,
+      "posY": 0.09899889,
+      "hit": true,
+      "targetId": 4
+    },
+    {
+      "timeMs": 4897.9873,
+      "posX": 0.617630661,
+      "posY": 0.665183544,
+      "hit": true,
+      "targetId": 5
+    },
+    {
+      "timeMs": 5384.079,
+      "posX": 0.4812291,
+      "posY": 0.492769778,
+      "hit": true,
+      "targetId": 6
+    },
+    {
+      "timeMs": 6194.649,
+      "posX": 0.155867621,
+      "posY": 0.589543939,
+      "hit": true,
+      "targetId": 7
+    },
+    {
+      "timeMs": 6853.653,
+      "posX": 0.4906145,
+      "posY": 0.677419364,
+      "hit": true,
+      "targetId": 8
+    },
+    {
+      "timeMs": 7289.12354,
+      "posX": 0.501877,
+      "posY": 0.479421616,
+      "hit": true,
+      "targetId": 9
+    }
+  ]
+}

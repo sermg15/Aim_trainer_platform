@@ -10,37 +10,143 @@ public class GameManager : MonoBehaviour
     [SerializeField] private TargetManager targetManager;
     [SerializeField] private GameObject settingsMenu;
     [SerializeField] private SessionRecorder sessionRecorder;
+    [SerializeField] private InputManager inputManager;
+    [SerializeField] private HUDController hudController;
 
-    public bool inGame;
+    private bool isPaused = false;
+    private bool inGame;
+
+    public bool IsPaused => isPaused;
+    public bool InGame => inGame;
 
     private const string playerId = "TestPlayer";
+
+    // Event to notify when the game has ended
+    public event System.Action OnGameEnded;
+
+    // Reference to Game Data script
+    private GameData gameData = new GameData();
+    public GameData GameData => gameData;
+
+    // Check time while game is running
+    private float gameStartTime;
 
     private void Awake()
     {
         targetManager.OnGameFinished += EndGame;
+        targetManager.OnTargetSpawned += HandleTargetSpawned;
+        targetManager.OnTargetHit += HandleTargetHit;
+        targetManager.OnTargetTimeout += HandleTargetTimeout;
+        inputManager.OnMissedClick += HandleTargetMiss;
+
         inGame = false;
+        isPaused = false;
     }
 
     public void StartGame(GameSettings settings)
     {
+        Time.timeScale = 1f;
+        isPaused = false;
         inGame = true;
+        gameStartTime = Time.time;
 
         targetManager.maxTargets = settings.maxTargets;
+        targetManager.targetSizeMultiplier = settings.targetSize;
 
-        sessionRecorder.StartSession(playerId, targetManager.maxTargets, targetManager.maxLifetime);
+        gameData.Reset(settings.maxTargets);
 
-        settingsMenu.SetActive(false);
-        scoreManager.resetScores();
+        sessionRecorder.StartSession(playerId, targetManager.maxTargets, targetManager.maxLifetime, settings.targetSize);
+
         targetManager.StartGame();
 
         Debug.Log("Targets set to: " + targetManager.maxTargets);
     }
 
+    public void Update()
+    {
+        if (!inGame || isPaused)
+            return;
+
+        gameData.elapsedTimeSeconds = Time.time - gameStartTime;
+    }
+
+    public void PauseGame()
+    {
+        if (!inGame || isPaused) 
+            return;
+
+        Time.timeScale = 0f;
+        isPaused = true;
+    }
+
+    public void ContinueGame()
+    {
+        if (!inGame || !isPaused)
+            return;
+
+        Time.timeScale = 1f;
+        isPaused = false;
+    }
+
     public void EndGame()
     {
         inGame = false;
-        //scoreManager.PrintResults();
+        isPaused = false;
+        Time.timeScale = 1f;
+
+        CalculateFinalGameData();
+
         sessionRecorder.EndSession();
-        settingsMenu.SetActive(true);
+
+        OnGameEnded?.Invoke();
+    }
+
+    public void CancelGame()
+    {
+        Time.timeScale = 1f;
+
+        isPaused = false;
+        inGame = false;
+
+        targetManager.ClearTargets();
+        sessionRecorder.CancelSession();
+    }
+
+    private void HandleTargetSpawned(int currentTarget)
+    {
+        gameData.currentTarget = currentTarget;
+    }
+
+    private void HandleTargetHit()
+    {
+        gameData.hits++;
+    }
+
+    private void HandleTargetTimeout()
+    {
+        gameData.timeouts++;
+    }
+
+    private void HandleTargetMiss()
+    {
+        gameData.missedClicks++;
+    }
+
+    private void CalculateFinalGameData()
+    {
+        int totalClicks = gameData.hits + gameData.missedClicks;
+
+        gameData.accuracy = totalClicks > 0 ? (float)gameData.hits / totalClicks * 100f : 0f;
+        gameData.averageReactionMs = sessionRecorder.GetAverageReactionTime();
+        gameData.bestReactionMs = sessionRecorder.GetBestReactionTime();
+    }
+
+    private void OnDestroy()
+    {
+        targetManager.OnGameFinished -= EndGame;
+        targetManager.OnTargetSpawned -= HandleTargetSpawned;
+        targetManager.OnTargetHit -= HandleTargetHit;
+        targetManager.OnTargetTimeout -= HandleTargetTimeout;
+        inputManager.OnMissedClick -= HandleTargetMiss;
     }
 }

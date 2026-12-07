@@ -10,22 +10,20 @@ public class SessionRecorder : MonoBehaviour
 
     private float sessionStartTime;
 
-    public void StartSession(
-        string playerId,
-        int maxTargets,
-        float targetLifetimeSeconds)
+    public void StartSession(string playerId, int maxTargets, float targetLifetimeSeconds, float targetSize)
     {
         currentSession = new SessionData();
 
-        currentSession.schemaVersion = "1.0";
+        currentSession.schemaVersion = "2.0";
         currentSession.sessionId = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff");
         currentSession.playerId = playerId;
         currentSession.timestamp = DateTime.UtcNow.ToString("o");
 
         currentSession.maxTargets = maxTargets;
         currentSession.targetLifetimeSeconds = targetLifetimeSeconds;
+        currentSession.targetSize = targetSize;
 
-        sessionStartTime = Time.realtimeSinceStartup;
+        sessionStartTime = Time.time;
 
         Debug.Log(
             $"[SESSION START] " +
@@ -170,9 +168,61 @@ public class SessionRecorder : MonoBehaviour
         ExportToJson();
     }
 
+    public void CancelSession()
+    {
+        currentSession = null;
+    }
+
     private float GetElapsedTimeMs()
     {
-        return (Time.realtimeSinceStartup - sessionStartTime) * 1000f;
+        return (Time.time - sessionStartTime) * 1000f;
+    }
+
+    public float GetAverageReactionTime()
+    {
+        if (currentSession == null)
+            return 0f;
+
+        var hitTargets = currentSession.targets.FindAll(
+            t => t.result == "hit" && t.reactionTimeMs.HasValue
+        );
+
+        if (hitTargets.Count == 0)
+            return 0f;
+
+        float total = 0f;
+
+        foreach (var target in hitTargets)
+        {
+            total += target.reactionTimeMs.Value;
+        }
+
+        return total / hitTargets.Count;
+    }
+
+    public float GetBestReactionTime()
+    {
+        if (currentSession == null)
+            return 0f;
+
+        float best = float.MaxValue;
+        bool found = false;
+
+        foreach (var target in currentSession.targets)
+        {
+            if (target.result == "hit" &&
+                target.reactionTimeMs.HasValue)
+            {
+                if (target.reactionTimeMs.Value < best)
+                {
+                    best = target.reactionTimeMs.Value;
+                }
+
+                found = true;
+            }
+        }
+
+        return found ? best : 0f;
     }
 
     private void ExportToJson()
