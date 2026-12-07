@@ -1,628 +1,506 @@
 # Componente Unity
 
-Este documento describe la evolución técnica del componente Unity de Aim Trainer Platform.
+## 1. Información general
 
-Su objetivo es mantener una referencia de la arquitectura, funcionamiento, versiones, pruebas y principales decisiones técnicas adoptadas durante el desarrollo.
-
-## Información general
-
-El componente Unity implementa el videojuego Aim Trainer encargado de generar las sesiones de juego y los datos que posteriormente serán utilizados por el resto de la plataforma para su análisis.
-
-La versión del editor utilizada en el proyecto es:
-
-```text
 Unity 2020.3.33f1
-```
-
-La parte de desarrollo del componente se encuentra en:
-
-```text
 unity_game/AimTrainer
-```
 
-## Objetivo del componente
+## 2. Objetivo del componente
 
-El juego debe permitir al usuario realizar sesiones de entrenamiento en las que aparecen objetivos en la escena que deben ser alcanzados mediante clic.
+El componente Unity implementa el videojuego Aim Trainer.
 
-A lo largo de las distintas versiones, el componente incorporará progresivamente:
+Sus responsabilidades principales son:
 
-- ciclo básico de juego;
-- navegación e interfaz;
-- generación de objetivos;
-- detección de impactos;
-- tiempos de reacción;
-- registro de clics;
-- expiración de objetivos;
-- telemetría de sesiones;
-- exportación de datos;
-- distintos parámetros de configuración;
-- mejoras de interfaz y experiencia de usuario;
-- integración con el backend;
-- envío automático de sesiones.
-
-## Arquitectura actual
-
-La lógica del juego se divide en diferentes scripts con responsabilidades separadas.
-
-### `GameManager`
-
-Gestiona el ciclo general de la partida.
-
-Entre sus responsabilidades se encuentran:
-
-- coordinar el comienzo de la partida;
+- ejecutar las sesiones de entrenamiento;
+- gestionar objetivos e interacción del jugador;
 - aplicar la configuración seleccionada;
-- iniciar el registro de una nueva sesión;
-- detectar la finalización;
-- finalizar el registro de datos;
-- permitir iniciar nuevas partidas.
+- mostrar información de la partida mediante HUD y menús;
+- registrar la telemetría generada;
+- exportar los datos de sesión para su posterior análisis.
 
-Se encuentra en:
+## 3. Arquitectura actual
 
-```text
-Scripts/Core/GameManager.cs
-```
+La lógica del juego se divide en distintos scripts con responsabilidades separadas.
 
-### `TargetManager`
+### GameManager
 
-Gestiona los objetivos que aparecen durante la partida.
+Coordina el ciclo general de la partida y mantiene su estado.
+
+Sus principales responsabilidades son:
+
+- iniciar una partida aplicando la configuración seleccionada;
+- controlar los estados de juego, pausa y reanudación;
+- cancelar o finalizar una partida;
+- inicializar y actualizar GameData;
+- coordinar el registro de la sesión;
+- recibir los eventos generados por otros sistemas;
+- notificar la finalización de la partida mediante OnGameEnded.
+
+### TargetManager
+
+Gestiona los objetivos de la partida.
 
 Sus responsabilidades principales son:
 
 - crear objetivos;
-- calcular posiciones aleatorias de aparición;
-- controlar el número máximo de objetivos;
-- asignar un identificador a cada objetivo;
-- mantener referencias a los objetivos activos;
-- gestionar la eliminación de objetivos por acierto o expiración;
-- comunicar los eventos relevantes al sistema de registro de sesión.
+- calcular sus posiciones de aparición;
+- controlar el número total de objetivos;
+- asignar identificadores;
+- aplicar el tamaño configurado;
+- eliminar objetivos tras un acierto o timeout;
+- notificar mediante eventos la aparición, acierto o expiración de objetivos.
 
-Se encuentra en:
+Los principales eventos generados son:
 
-```text
-Scripts/GamePlay/TargetManager.cs
+```
+OnTargetSpawned
+OnTargetHit
+OnTargetTimeout
+OnGameFinished
 ```
 
-### `Target`
+### Target
 
 Representa un objetivo individual.
 
-Cada objetivo mantiene su propio identificador y controla su tiempo de vida.
+Cada objetivo mantiene su identificador y controla su propio tiempo de vida. Puede finalizar mediante:
 
-Puede finalizar de dos formas:
-
-- acierto del usuario;
+- acierto del jugador;
 - expiración al superar el tiempo máximo permitido.
 
-Se encuentra en:
+El tiempo de vida se actualiza mediante Time.deltaTime, por lo que queda detenido automáticamente cuando la partida está pausada.
 
-```text
-Scripts/GamePlay/Target.cs
-```
+### InputManager
 
-### `InputManager`
+Gestiona la interacción del jugador mediante raycasting.
 
-Gestiona la interacción del usuario.
-
-Utiliza raycasting 3D para detectar los clics realizados durante la partida.
-
-Actualmente diferencia entre:
+Diferencia entre:
 
 - clic sobre un objetivo;
 - clic fallido.
 
-Todos los clics realizados durante una sesión se comunican al sistema de registro para poder ser analizados posteriormente.
+Antes de procesar un clic comprueba que:
 
-Se encuentra en:
+- exista una partida activa;
+- la partida no esté pausada;
+- el cursor no se encuentre sobre un elemento de interfaz;
+- el clic esté dentro del área jugable definida.
 
-```text
-Scripts/GamePlay/InputManager.cs
+Los clics válidos se comunican a SessionRecorder. Los clics fallidos también generan un evento utilizado para actualizar los datos mostrados en la interfaz.
+
+### SessionRecorder
+
+Gestiona la telemetría generada durante una sesión.
+
+Sus principales responsabilidades son:
+
+- iniciar una nueva sesión;
+- registrar objetivos;
+- registrar clics;
+- registrar aciertos y timeouts;
+- calcular tiempos relativos y tiempos de reacción;
+- mantener los datos de la sesión;
+- serializar la información;
+- exportar el resultado a un archivo JSON;
+- descartar los datos cuando una partida es cancelada.
+
+La serialización se realiza mediante Newtonsoft.Json.
+
+### GameData
+
+Mantiene los datos simplificados necesarios para representar el estado de la partida en la interfaz.
+
+Actualmente contiene información como:
+
+- objetivo actual;
+- número total de objetivos;
+- aciertos;
+- clics fallidos;
+- timeouts;
+- tiempo transcurrido;
+- métricas necesarias para el resumen final.
+
+No sustituye a SessionData, ya que su objetivo es representar el estado necesario para la interfaz y no almacenar toda la telemetría de la sesión.
+
+### HUDController
+
+Actualiza la información mostrada durante la partida utilizando los valores almacenados en GameData.
+
+El controlador únicamente representa información y no modifica la lógica del juego.
+
+### GameSummaryUI
+
+Actualiza el resumen mostrado al finalizar una partida.
+
+Utiliza los datos finales almacenados en GameData, incluyendo:
+
+- número de objetivos;
+- aciertos;
+- clics fallidos;
+- timeouts;
+- precisión;
+- tiempo medio de reacción;
+- mejor tiempo de reacción.
+
+### MenuManager
+
+Gestiona la navegación y visibilidad de las diferentes pantallas.
+
+Entre ellas se encuentran:
+
+- menú principal;
+- selección y creación de jugador;
+- configuración;
+- HUD de partida;
+- pausa;
+- confirmación de salida;
+- resumen final.
+
+No controla el estado interno de la partida, responsabilidad que pertenece a GameManager.
+
+### GameSettings
+
+Representa los parámetros seleccionados antes de comenzar una partida.
+
+Actualmente contiene:
+
+- número máximo de objetivos;
+- multiplicador de tamaño de los objetivos.
+
+## 4. Flujo de ejecución
+Una partida comienza desde la pantalla de configuración.
+
+```
+Configuración
+    ↓
+MenuManager.StartGame()
+    ↓
+GameManager.StartGame()
+    ↓
+Inicialización de GameData
+    ↓
+SessionRecorder.StartSession()
+    ↓
+TargetManager.StartGame()
+    ↓
+Spawn de objetivos
 ```
 
-### `SessionRecorder`
+Durante la partida, los diferentes sistemas generan eventos que permiten mantener actualizado el estado:
 
-Gestiona la captura y exportación de los datos generados durante una partida.
-
-Entre sus responsabilidades se encuentran:
-
-- inicializar una nueva sesión;
-- registrar los objetivos generados;
-- registrar todos los clics realizados;
-- registrar aciertos;
-- registrar expiraciones;
-- calcular tiempos relativos dentro de la sesión;
-- calcular tiempos de reacción;
-- completar los datos de cada objetivo;
-- serializar la sesión;
-- exportar los datos a un archivo JSON.
-
-Los tiempos relativos se calculan utilizando un mismo reloj asociado al inicio de la sesión.
-
-La serialización se realiza mediante:
-
-```text
-Newtonsoft.Json
+```
+TargetManager
+    ├── Target spawn
+    ├── Hit
+    └── Timeout
+           ↓
+       GameManager
+           ↓
+       GameData
+           ↓
+     HUDController
 ```
 
-Esto permite representar correctamente valores nulos como, por ejemplo, un tiempo de reacción inexistente en un objetivo que ha expirado.
+Los clics del jugador son procesados por InputManager y enviados a SessionRecorder para su registro.
 
-Se encuentra en:
+La partida puede seguir tres caminos principales.
 
-```text
-Scripts/GamePlay/SessionRecorder.cs
+### Finalización normal
+
 ```
-
-### Clases de datos
-
-La información de una sesión se representa mediante tres clases principales.
-
-#### `SessionData`
-
-Representa una partida completa.
-
-Contiene información general de la sesión y las colecciones de objetivos y clics.
-
-#### `TargetData`
-
-Representa un objetivo generado durante una partida.
-
-Registra:
-
-- identificador;
-- momento de aparición;
-- momento de desaparición;
-- posición;
-- resultado;
-- tiempo de reacción.
-
-#### `ClickData`
-
-Representa un clic realizado durante la sesión.
-
-Registra:
-
-- momento del clic;
-- posición;
-- si produjo un acierto;
-- objetivo asociado, si existe.
-
-Los clics fallidos utilizan:
-
-```json
-"targetId": null
-```
-
-al no estar relacionados con ningún objetivo.
-
-### `GameSettings`
-
-Contiene los ajustes configurables desde el menú de juego.
-
-Actualmente permite modificar parámetros como el número máximo de objetivos de una partida.
-
-Se encuentra en:
-
-```text
-Scripts/Menus/GameSettings.cs
-```
-
-### `MenuManager`
-
-Gestiona la navegación entre las distintas pantallas de los menús y aplica los cambios de configuración correspondientes.
-
-Los menús actuales incluyen:
-
-- menú inicial;
-- registro de jugador;
-- inicio de sesión;
-- configuración básica;
-- acceso al juego.
-
-## Flujo básico de una partida
-
-El flujo actual puede resumirse de la siguiente forma:
-
-![Diagrama de flujo del juego con sus menús](images/diagrama-flujo-unity.png)
-
-A nivel de registro de datos, el flujo puede representarse como:
-
-```text
-StartGame
+Último objetivo
     ↓
-StartSession
+TargetManager.OnGameFinished
     ↓
-SpawnTarget
+GameManager.EndGame()
     ↓
-RegisterTarget
+Cálculo de datos finales
     ↓
-Interacción del usuario
-    ↓
-RegisterClick
-    ↓
-Hit / Timeout
-    ↓
-RegisterHit / RegisterTimeout
-    ↓
-Fin de la partida
-    ↓
-EndSession
+SessionRecorder.EndSession()
     ↓
 Exportación JSON
+    ↓
+GameManager.OnGameEnded
+    ↓
+MenuManager
+    ↓
+Resumen final
 ```
 
-## Contrato de datos actual
+### Pausa y reanudación
 
-Las sesiones generadas por Unity utilizan actualmente la versión:
+```
+Pause
+    ↓
+GameManager.PauseGame()
+    ↓
+Time.timeScale = 0
 
-```text
-schemaVersion 1.0
+Continue
+    ↓
+GameManager.ContinueGame()
+    ↓
+Time.timeScale = 1
 ```
 
-La estructura general es:
+Mientras la partida está pausada no avanzan los tiempos de vida de los objetivos ni los tiempos relativos registrados en la sesión.
+
+### Cancelación
+
+```
+Pause
+    ↓
+Exit Game
+    ↓
+Confirmación
+    ↓
+GameManager.CancelGame()
+    ↓
+SessionRecorder.CancelSession()
+    ↓
+Vuelta al menú principal
+```
+
+Una partida cancelada no genera un archivo JSON.
+
+## 5. Configuración de la partida
+
+Actualmente se pueden configurar:
+
+- número máximo de objetivos;
+- tamaño de los objetivos.
+
+El tamaño se representa internamente mediante un multiplicador:
+
+- Small → 0.75
+- Medium → 1.0
+- Large → 1.25
+
+La configuración se fija antes de iniciar la sesión y no cambia durante la partida.
+
+## 6. Registro de datos y telemetría
+
+El registro de una sesión comienza al iniciar la partida mediante SessionRecorder.StartSession().
+
+A partir de ese momento se registran:
+
+- configuración utilizada;
+- objetivos generados;
+- momento de aparición y desaparición de cada objetivo;
+- posición de los objetivos;
+- resultado de cada objetivo;
+- tiempo de reacción;
+- todos los clics realizados;
+- posición de cada clic;
+- relación entre clic y objetivo cuando existe.
+
+Todos los eventos temporales utilizan como referencia el comienzo de la sesión.
+
+Los tiempos relativos se calculan utilizando Time.time, por lo que quedan afectados por Time.timeScale. Como consecuencia, el tiempo transcurrido mientras una partida está pausada no se incorpora a:
+
+- spawnTimeMs;
+- despawnTimeMs;
+- reactionTimeMs;
+- timeMs de los clics.
+
+La fecha y hora real de creación de la sesión se registra de forma independiente utilizando UTC.
+
+Al finalizar normalmente una partida, SessionRecorder.EndSession() serializa la información y genera un archivo JSON.
+
+Los archivos se almacenan utilizando Application.persistentDataPath.
+
+Cuando una partida es cancelada, se ejecuta CancelSession() y los datos de esa sesión se descartan sin generar ningún archivo.
+
+## 7. Contrato de datos
+
+La información generada durante una partida se representa mediante tres estructuras principales:
+
+### SessionData
+
+Representa una sesión completa.
+
+Su estructura general es:
 
 ```text
 SessionData
-│
 ├── schemaVersion
 ├── sessionId
 ├── playerId
 ├── timestamp
 ├── maxTargets
 ├── targetLifetimeSeconds
-│
+├── targetSize
 ├── targets[]
-│   ├── targetId
-│   ├── spawnTimeMs
-│   ├── despawnTimeMs
-│   ├── targetX
-│   ├── targetY
-│   ├── result
-│   └── reactionTimeMs
-│
 └── clicks[]
-    ├── timeMs
-    ├── posX
-    ├── posY
-    ├── hit
-    └── targetId
 ```
 
-Las posiciones de objetivos y clics se almacenan mediante coordenadas normalizadas.
+targetSize almacena el multiplicador aplicado al tamaño de los objetivos durante la sesión.
 
-Esto permite trabajar con valores independientes de la resolución de pantalla y facilita análisis posteriores como:
+### TargetData
 
-- mapas de calor;
-- distribución espacial de errores;
-- comparación entre posición del objetivo y posición del clic.
-
-Las posiciones utilizan valores normalizados aproximadamente entre:
+Representa cada objetivo generado.
 
 ```text
-0.0 y 1.0
+TargetData
+├── targetId
+├── spawnTimeMs
+├── despawnTimeMs
+├── targetX
+├── targetY
+├── result
+└── reactionTimeMs
 ```
 
-tanto en el eje X como en el eje Y.
-
-## Versiones
-
-### Versión `unity-v0.1.0`
-
-#### Objetivo
-
-Disponer de una primera versión jugable y demostrable del Aim Trainer.
-
-Esta versión corresponde al MVP inicial del componente Unity.
-
-#### Funcionalidades incluidas
-
-- navegación inicial básica;
-- acceso al juego desde un menú;
-- generación de objetivos;
-- interacción mediante clic;
-- detección de impactos;
-- expiración automática de objetivos;
-- número máximo configurable de objetivos;
-- finalización de la partida;
-- posibilidad de iniciar una nueva sesión.
-
-#### Funcionalidades no incluidas
-
-Esta versión no incluía todavía:
-
-- exportación de datos a JSON;
-- telemetría completa de sesiones;
-- backend;
-- persistencia;
-- conexión con la aplicación web;
-- almacenamiento en base de datos.
-
-### Pruebas realizadas para `unity-v0.1.0`
-
-#### Inicio del juego
-
-- el proyecto se abre correctamente;
-- no aparecen errores relevantes en consola;
-- el menú inicial se muestra correctamente;
-- el usuario puede acceder a la partida.
-
-#### Ciclo de juego
-
-- la partida comienza correctamente;
-- los objetivos aparecen durante la sesión;
-- los impactos son detectados;
-- los objetivos desaparecen después de un acierto;
-- los objetivos expiran si no son alcanzados;
-- se generan nuevos objetivos durante la partida.
-
-#### Finalización
-
-- la sesión termina después del número configurado de objetivos;
-- no se generan objetivos adicionales después del final;
-- puede iniciarse una nueva partida;
-- el estado de la partida anterior no afecta a la siguiente.
-
-#### Configuración
-
-- se prueban distintos valores de número máximo de objetivos;
-- la partida respeta la configuración seleccionada.
-
-#### Build ejecutable
-
-Se genera una build ejecutable de la versión y se comprueba:
-
-- inicio correcto de la aplicación;
-- navegación hasta el juego;
-- ejecución completa de una partida;
-- finalización correcta;
-- posibilidad de volver a jugar.
-
----
-
-### Versión `unity-v0.2.0`
-
-#### Objetivo
-
-Incorporar un sistema estable de telemetría capaz de registrar una sesión completa y exportar sus datos utilizando el contrato JSON definido para la plataforma.
-
-Esta versión constituye la primera fuente de datos reales que podrán utilizar posteriormente los componentes de análisis y backend.
-
-#### Funcionalidades incluidas
-
-- identificación única de sesiones;
-- identificación del jugador mediante `playerId`;
-- registro de la configuración utilizada en la partida;
-- identificación individual de cada objetivo;
-- registro del momento de aparición y desaparición de objetivos;
-- registro de posición de los objetivos;
-- registro de aciertos;
-- registro de expiraciones;
-- cálculo de tiempos de reacción;
-- registro de todos los clics realizados;
-- identificación del objetivo asociado a un clic;
-- registro de clics fallidos mediante `targetId = null`;
-- posiciones normalizadas de objetivos y clics;
-- exportación automática de la sesión al finalizar;
-- serialización mediante Newtonsoft.Json;
-- generación de archivos JSON legibles;
-- uso de `schemaVersion` para identificar la versión del contrato.
-
-#### Exportación de sesiones
-
-Al finalizar una partida, `SessionRecorder` serializa los datos y genera un archivo JSON.
-
-Los archivos se almacenan en un directorio específico dentro de:
+El campo result indica si el objetivo terminó mediante:
 
 ```text
-Application.persistentDataPath
+hit
+timeout
 ```
 
-permitiendo que el sistema funcione tanto desde el editor como desde una futura build ejecutable.
+Cuando un objetivo expira, reactionTimeMs se almacena como null.
 
-Cada sesión genera un archivo independiente para evitar mezclar datos entre partidas.
+### ClickData
 
-#### Decisiones técnicas
+Representa cada clic realizado durante la sesión.
 
-##### Clics independientes de los objetivos
-
-Los clics se almacenan directamente dentro de `SessionData` y no dentro de cada `TargetData`.
-
-Esto permite representar de forma natural clics que no hayan alcanzado ningún objetivo y facilita el análisis cronológico de las interacciones del jugador.
-
-##### Valores nulos
-
-Se utiliza Newtonsoft.Json en lugar de `JsonUtility` para poder representar correctamente valores inexistentes mediante `null`.
-
-Por ejemplo:
-
-```json
-{
-  "result": "timeout",
-  "reactionTimeMs": null
-}
+```text
+ClickData
+├── timeMs
+├── posX
+├── posY
+├── hit
+└── targetId
 ```
 
-o:
+Cuando el clic no alcanza ningún objetivo:
 
-```json
+```
 {
   "hit": false,
   "targetId": null
 }
 ```
 
-##### Posiciones normalizadas
+Coordenadas
 
-Las posiciones registradas no utilizan directamente píxeles de pantalla ni coordenadas del mundo de Unity.
+Las posiciones de objetivos y clics se almacenan mediante coordenadas normalizadas entre 0 y 1.
 
-Tanto objetivos como clics se transforman a un sistema normalizado común, facilitando su posterior comparación y análisis.
+Esto permite que los datos sean independientes de la resolución de pantalla y facilita análisis posteriores como:
 
-##### Registro temporal centralizado
+mapas de calor;
 
-`SessionRecorder` utiliza el momento de inicio de la sesión como referencia temporal común.
+distribución espacial de clics;
 
-De esta forma los diferentes eventos utilizan tiempos relativos expresados en milisegundos.
+comparación entre posición del objetivo y posición del clic.
 
-## Pruebas realizadas para `unity-v0.2.0`
+El contrato completo se valida mediante el JSON Schema mantenido en la carpeta de pruebas del proyecto.
 
-### Generación de sesiones
+## 8. Decisiones técnicas relevantes
 
-- se inicia correctamente una nueva sesión al comenzar una partida;
-- cada sesión recibe un identificador;
-- se almacena correctamente el identificador del jugador;
-- la configuración seleccionada aparece en el archivo exportado.
+### Separación entre lógica y UI
 
-### Objetivos
+MenuManager controla navegación y visibilidad.
+GameManager mantiene el estado real de la partida.
+HUDController y GameSummaryUI únicamente representan datos.
 
-- todos los objetivos generados quedan registrados;
-- los identificadores son coherentes con los objetivos reales;
-- las posiciones se almacenan de forma normalizada;
-- se registra correctamente el momento de aparición;
-- se registra correctamente el momento de desaparición.
+### Uso de eventos
 
-### Aciertos
+Se utilizan eventos cuando una clase necesita comunicar que algo ha ocurrido sin depender directamente de los sistemas que reaccionan.
 
-- un clic sobre un objetivo se registra como `hit = true`;
-- el clic conserva el `targetId` correspondiente;
-- el objetivo termina con `result = "hit"`;
-- se calcula correctamente `reactionTimeMs`;
-- el tiempo de reacción coincide con la diferencia entre `despawnTimeMs` y `spawnTimeMs`.
+Ejemplos:
 
-### Expiraciones
+```text
+TargetManager → OnTargetHit
+TargetManager → OnTargetTimeout
+TargetManager → OnTargetSpawned
+GameManager → OnGameEnded
+```
 
-- un objetivo que supera su tiempo de vida termina con `result = "timeout"`;
-- `reactionTimeMs` se exporta como `null`.
+Las llamadas directas se mantienen cuando existe una operación concreta y obligatoria, como el registro de un clic en SessionRecorder.
 
-### Clics fallidos
+### Cancelación de sesiones
 
-- los clics que no impactan en un objetivo se registran;
-- se almacenan con `hit = false`;
-- su `targetId` se representa como `null`;
-- su posición queda registrada mediante coordenadas normalizadas.
+Una partida cancelada no se considera una sesión válida y no genera archivo JSON.
 
-### Exportación JSON
+### Temporización
 
-- al finalizar la partida se genera un archivo JSON;
-- el JSON contiene la estructura definida en `schemaVersion 1.0`;
-- el archivo puede abrirse y leerse correctamente;
-- targets y clics aparecen como colecciones independientes;
-- los valores `null` se serializan correctamente;
-- las posiciones se mantienen dentro del sistema normalizado definido.
+Se utiliza Time.time para los tiempos relativos del juego, evitando que las pausas afecten a los datos registrados.
 
-### Partidas consecutivas
+### Posiciones normalizadas
 
-Se comprueba que:
+Las posiciones se registran en coordenadas normalizadas para evitar dependencia de la resolución.
 
-- cada partida genera una nueva sesión;
-- los datos de sesiones anteriores no se mantienen en la siguiente;
-- cada sesión genera su propio archivo;
-- modificar el número máximo de objetivos se refleja correctamente en la sesión exportada.
+### Serialización
 
-## Limitaciones actuales
+Se utiliza Newtonsoft.Json para permitir valores null.
 
-La versión actual todavía presenta varias limitaciones deliberadas:
+## 9. Pruebas y validación
 
-- `playerId` utiliza actualmente un identificador sencillo asociado al login del juego y no un identificador persistente gestionado por backend;
-- los archivos JSON se generan localmente y deben manejarse manualmente;
-- Unity todavía no envía sesiones directamente a ningún servicio;
-- no existe comunicación con backend;
-- no existe persistencia centralizada;
-- no existe análisis automático de los datos dentro del componente Unity;
-- la interfaz y el feedback visual/sonoro siguen siendo básicos.
+Las comprobaciones principales del componente incluyen:
 
-Estas funcionalidades se incorporarán progresivamente en versiones posteriores.
+- navegación completa entre pantallas;
+- inicio y finalización de partidas;
+- generación correcta de objetivos;
+- hits y timeouts;
+- clics fallidos;
+- aplicación de configuración;
+- pausa y reanudación;
+- cancelación sin exportar sesión;
+- actualización del HUD;
+- coherencia del resumen final;
+- generación correcta del JSON;
+- partidas consecutivas sin contaminación de estado.
 
-## Evidencias de las versiones
+Las pruebas detalladas y evidencias se registran en las tareas correspondientes del proyecto.
 
-Para cada versión estable del componente se recomienda conservar:
+## 10. Limitaciones actuales
 
-- tag Git asociado;
-- build ejecutable cuando sea aplicable;
-- ejemplos de archivos JSON;
-- capturas de pantalla;
-- pruebas realizadas;
-- incidencias relevantes;
-- fecha de validación.
+Las limitaciones que tiene ahora mismo la aplicación, que se irán subsanando con el desarrollo de las siguientes iteraciones, son:
 
-Estas evidencias podrán utilizarse posteriormente para documentar la evolución del proyecto en la memoria y en la presentación del TFG.
+- PlayerId todavía provisional: no detecta el usuario registrado actualmente. Se usa uno por defecto siempre en todas las pruebas. 
+- JSON local: se guarda en una carpeta local. No se envía a una base de datos como se quiere hacer en un futuro. 
+- Sin backend: no hay base de datos donde guardar toda la información. 
+- Sin persistencia centralizada
+- Sin envío automático
+- Sin integración web: de momento no se pueden ver los datos de la web. No redirige el juego a esta. 
+- Feedback sonoro todavía pendiente
 
-## Próxima versión: `unity-v0.3.0`
+## 11. Integración futura
 
-La siguiente versión del componente corresponde a la Iteración 2 y estará centrada principalmente en mejorar la experiencia de usuario y presentar un incremento visible respecto a las versiones anteriores.
+Actualmente Unity exporta las sesiones localmente como archivos JSON.
 
-### Objetivos previstos
-
-#### UI y HUD
-
-Se diseñará e implementará una interfaz más completa que permita:
-
-- iniciar una partida de forma clara;
-- mostrar información relevante durante la sesión;
-- presentar un resultado básico al finalizar.
-
-#### Feedback sonoro
-
-Se incorporará feedback sonoro básico para reforzar las principales acciones del usuario, como los aciertos u otros eventos relevantes de la partida.
-
-#### Ajustes de jugabilidad
-
-Se revisarán parámetros básicos del juego, incluyendo:
-
-- tamaño de los objetivos;
-- comportamiento de aparición;
-- parámetros de dificultad o configuración cuando sea necesario.
-
-#### Usabilidad y pulido
-
-Se realizará una revisión completa del flujo actual para detectar y corregir problemas evidentes relacionados con:
-
-- navegación;
-- legibilidad;
-- feedback;
-- presentación;
-- interacción.
-
-El objetivo de `unity-v0.3.0` será disponer de una experiencia de juego más completa y presentable sin modificar todavía la arquitectura general de integración de datos.
-
-## Evolución futura
-
-Después de `unity-v0.3.0`, el componente Unity irá reduciendo progresivamente su aislamiento respecto al resto de la plataforma.
-
-Las siguientes fases contemplan:
-
-- uso de las sesiones reales por parte del backend;
-- integración con el flujo completo de análisis;
-- identificación persistente de jugadores;
-- envío automático de sesiones al backend;
-- eliminación del archivo JSON manual como paso necesario del flujo final.
-
-La arquitectura final prevista será:
+La arquitectura objetivo sustituirá progresivamente este paso manual por el envío de las sesiones al backend:
 
 ```text
 Unity
-   ↓
+    ↓
 API / Backend
-   ↓
+    ↓
 Base de datos
-   ↓
+    ↓
 Analytics
-   ↓
+    ↓
 Aplicación web
 ```
 
-Unity no accederá directamente a la base de datos. La comunicación y persistencia estarán centralizadas a través del backend.
+Unity no accederá directamente a la base de datos. La comunicación y la persistencia se centralizarán a través del backend.
 
-## Criterio de mantenimiento de este documento
+## 12. Criterio de mantenimiento
 
-Este archivo debe actualizarse cuando una versión del componente Unity introduzca cambios relevantes en:
+Este documento debe reflejar el estado técnico actual del componente Unity.
+
+Debe actualizarse cuando se produzcan cambios relevantes en:
 
 - arquitectura;
-- flujo de juego;
-- funcionalidades;
-- datos generados;
+- responsabilidades de los scripts;
+- flujo de ejecución;
+- configuración;
+- contrato de datos;
+- telemetría;
 - integración con otros componentes;
-- pruebas;
-- limitaciones.
+- decisiones técnicas relevantes.
 
-No es necesario documentar cada commit individual.
+No es necesario registrar aquí la evolución de cada Iteración o versión.
 
-La documentación debe mantenerse centrada en decisiones técnicas, versiones e incrementos funcionales relevantes.
+El histórico de avances por versión se mantiene en Notion y no debe duplicarse en este documento.

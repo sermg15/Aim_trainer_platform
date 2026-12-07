@@ -7,7 +7,7 @@ from jsonschema import Draft202012Validator
 
 BASE_DIR = Path(__file__).resolve().parent
 
-SCHEMA_PATH = BASE_DIR / "session1.schema.json"
+SCHEMA_PATH = BASE_DIR / "session2.schema.json"
 SAMPLES_DIR = BASE_DIR / "samples"
 
 # Tolerancias

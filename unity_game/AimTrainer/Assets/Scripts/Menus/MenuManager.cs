@@ -5,68 +5,198 @@ using UnityEngine;
 
 public class MenuManager : MonoBehaviour
 {
+    // References to the different menu GameObjects
     [SerializeField] private GameObject mainMenu;
     [SerializeField] private GameObject loginMenu;
     [SerializeField] private GameObject registerMenu;
     [SerializeField] private GameObject settingsMenu;
-    [SerializeField] private GameManager gameManager;
-    [SerializeField] private TMP_Dropdown targetsDropdown;
+    [SerializeField] private GameObject gameSummaryMenu;
+    [SerializeField] private GameObject pauseMenu;
+    [SerializeField] private GameObject confirmMenu;
+    [SerializeField] private GameObject helpMenu;
 
-    public void ShowMainMenu()
+    // Reference to HUD gameplay and gameplayArea
+    [SerializeField] private GameObject gameplayHUD;
+    [SerializeField] private GameObject gameplayArea;
+
+    // Reference to the GameManager
+    [SerializeField] private GameManager gameManager;
+
+    // References to the dropdowns for game settings
+    [SerializeField] private TMP_Dropdown targetsDropdown;
+    [SerializeField] private TMP_Dropdown targetSizeDropdown;
+
+    // Reference to the GameSummaryUI for updating the summary
+    [SerializeField] private GameSummaryUI gameSummaryUI;
+
+    private void Awake()
     {
-        mainMenu.SetActive(true);
+        gameManager.OnGameEnded += EndGame;
+
+        // Ensure all menus are hidden at the start
+        HideAllMenus();
+        gameplayArea.SetActive(false);
+        gameplayHUD.SetActive(false);
+        ShowMainMenu();
+    }
+    private void HideAllMenus()
+    {
+        mainMenu.SetActive(false);
         loginMenu.SetActive(false);
         registerMenu.SetActive(false);
         settingsMenu.SetActive(false);
+        helpMenu.SetActive(false);
+        gameSummaryMenu.SetActive(false);
+        pauseMenu.SetActive(false);
+        confirmMenu.SetActive(false);
+    }
+
+    public void ShowMainMenu()
+    {
+        HideAllMenus();
+        mainMenu.SetActive(true);
     }
 
     public void ShowLoginMenu()
     {
-        mainMenu.SetActive(false);
+        HideAllMenus();
         loginMenu.SetActive(true);
-        registerMenu.SetActive(false);
-        settingsMenu.SetActive(false);
     }
 
     public void ShowRegisterMenu()
     {
-        mainMenu.SetActive(false);
-        loginMenu.SetActive(false);
+        HideAllMenus();
         registerMenu.SetActive(true);
-        settingsMenu.SetActive(false);
     }
 
     public void ShowSettingsMenu()
     {
-        mainMenu.SetActive(false);
-        loginMenu.SetActive(false);
-        registerMenu.SetActive(false);
+        HideAllMenus();
         settingsMenu.SetActive(true);
+    }
+
+    public void ShowHelpMenu()
+    {
+        HideAllMenus();
+        helpMenu.SetActive(true);
+    }
+
+    public void ShowGameSummary()
+    { 
+        HideAllMenus();
+        gameSummaryMenu.SetActive(true);
+        gameSummaryUI.UpdateSummary();
+    }
+
+    public void PauseGame()
+    {
+        gameManager.PauseGame();
+        PauseMenu();
+    }
+
+    private void PauseMenu()
+    {
+        HideAllMenus();
+        pauseMenu.SetActive(true);
+    }
+
+    public void ConfirmMenu()
+    {
+        HideAllMenus();
+        confirmMenu.SetActive(true);
     }
 
     public void CreateNewPlayer()
     {
         Debug.Log("Creating New Player");
+        Debug.Log("WORKING ON IT...");
     }
 
     public void LoginPlayer()
     {
         Debug.Log("Logging In Player");
+        Debug.Log("WORKING ON IT...");
+    }
+
+    public void ShowAnalysis()
+    {
+        Debug.Log("Showing Analysis inside Web");
+        Debug.Log("WORKING ON IT...");
     }
 
     public void StartGame()
     {
         GameSettings settings = new GameSettings();
         string selectedOption = targetsDropdown.options[targetsDropdown.value].text;
+        string selectedSize = targetSizeDropdown.options[targetSizeDropdown.value].text;
 
         if (!int.TryParse(selectedOption, out int maxTargets))
         {
             Debug.LogError("Invalid number of targets");
             return;
         }
+        
+        float targetSizeMultiplier;
+
+        switch (selectedSize)
+        {
+            case "Small":
+                targetSizeMultiplier = 0.75f;
+                break;
+
+            case "Medium":
+                targetSizeMultiplier = 1.0f;
+                break;
+
+            case "Large":
+                targetSizeMultiplier = 1.25f;
+                break;
+
+            default:
+                targetSizeMultiplier = 1.0f;
+                break;
+        }
 
         settings.maxTargets = maxTargets;
+        settings.targetSize = targetSizeMultiplier;
+
+        HideAllMenus();
+        gameplayHUD.SetActive(true);
+        gameplayArea.SetActive(true);
 
         gameManager.StartGame(settings);
+    }
+
+    public void ContinueGame()
+    {
+        pauseMenu.SetActive(false);
+        gameManager.ContinueGame();
+    }
+
+    public void CloseGame()
+    {
+        Debug.Log("Exiting Game");
+        Application.Quit();
+    }
+
+    public void CancelExit()
+    {
+        confirmMenu.SetActive(false);
+        PauseMenu();
+    }
+
+    public void ConfirmExit()
+    {
+        gameManager.CancelGame();
+        gameplayArea.SetActive(false);
+        gameplayHUD.SetActive(false);
+        ShowMainMenu();
+    }
+
+    public void EndGame()
+    {
+        gameplayHUD.SetActive(false);
+        gameplayArea.SetActive(false);
+        ShowGameSummary();
     }
 }
