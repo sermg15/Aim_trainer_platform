@@ -14,7 +14,7 @@ public class SessionRecorder : MonoBehaviour
     {
         currentSession = new SessionData();
 
-        currentSession.schemaVersion = "1.0";
+        currentSession.schemaVersion = "2.0";
         currentSession.sessionId = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff");
         currentSession.playerId = playerId;
         currentSession.timestamp = DateTime.UtcNow.ToString("o");
