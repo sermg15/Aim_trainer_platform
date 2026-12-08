@@ -104,3 +104,13 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+
+# ===========================================================================================
+# Out of Unity
+# ===========================================================================================
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
