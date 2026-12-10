@@ -4,256 +4,249 @@
 
 Proyecto desarrollado como Trabajo de Fin de Grado de Ingeniería de Computadores.
 
-El objetivo del proyecto es desarrollar de forma iterativa e incremental una plataforma de Aim Trainer formada por un videojuego desarrollado en Unity y un conjunto de herramientas para registrar, analizar y visualizar los datos generados durante las partidas.
+El objetivo del proyecto es desarrollar de forma iterativa e incremental una plataforma de Aim Trainer formada por un videojuego desarrollado en Unity y un conjunto de herramientas para registrar, almacenar, analizar y visualizar los datos generados durante las partidas.
 
-El proyecto incorpora además prácticas y herramientas DevOps para organizar y automatizar progresivamente el proceso de desarrollo, integración, pruebas y documentación.
+El proyecto incorpora prácticas y herramientas DevOps para organizar y automatizar progresivamente los procesos de desarrollo, integración, pruebas y documentación.
 
 ## Estado actual
 
-El proyecto se encuentra actualmente en desarrollo.
+El proyecto se encuentra actualmente en desarrollo y está compuesto por los siguientes componentes:
 
-La Iteración 1 incorpora la captura y exportación de datos reales de las
-sesiones del Aim Trainer, junto con su validación automática mediante un
-pipeline de integración continua.
+### Unity
 
-El componente Unity permite actualmente:
+- Ejecución de partidas configurables.
+- Interfaz de usuario y HUD.
+- Registro de sesiones, objetivos, aciertos, timeouts, clics y tiempos de reacción.
+- Exportación de los datos de las partidas en formato JSON.
 
-- ejecutar partidas configurables;
-- registrar información de sesión;
-- registrar targets, hits, timeouts y tiempos de reacción;
-- registrar clics acertados y fallidos;
-- exportar los datos de cada sesión en formato JSON.
+### Backend
 
-El proyecto dispone además de:
+- API REST desarrollada con Python y FastAPI.
+- Conexión con PostgreSQL mediante Psycopg 3.
+- Creación y consulta de jugadores persistentes.
+- Validación de datos y gestión de errores.
+- Documentación interactiva mediante Swagger UI.
 
-- un contrato definido para los datos exportados;
-- validación estructural mediante JSON Schema;
-- validaciones adicionales de coherencia mediante Python;
-- ejemplos reales de sesiones;
-- Jenkins configurado como Multibranch Pipeline;
-- ejecución automática mediante webhooks de GitHub;
-- validación automática de los JSON dentro del pipeline.
+### Base de datos
+
+- PostgreSQL como sistema de almacenamiento persistente.
+- Infraestructura desplegada mediante Docker Compose.
+- Adminer como herramienta de administración.
+- Almacenamiento de jugadores mediante identificadores únicos UUID.
+
+### DevOps
+
+- Jenkins configurado como Multibranch Pipeline.
+- Integración con GitHub mediante webhooks.
+- Validación automática del contrato JSON y de la coherencia de los datos.
+- Generación automática de documentación Markdown a partir del contexto de los cambios del repositorio.
+
+### Aplicación web
+
+- Prototipo de visualización de datos y estadísticas de las partidas.
+- Pendiente de integración con el backend.
+
+La integración de Unity con la API de jugadores se encuentra todavía en desarrollo. Actualmente no se dispone de autenticación mediante contraseña ni de almacenamiento de partidas en la base de datos.
+
+## Arquitectura
+
+La arquitectura de la plataforma se organiza en componentes independientes.
+
+El backend centralizará la comunicación entre Unity, la aplicación web y la base de datos, evitando el acceso directo de los clientes a PostgreSQL.
+
+Actualmente, Unity genera archivos JSON con los datos de las partidas. Estos archivos pueden validarse mediante las herramientas de validación integradas en Jenkins.
+
+El backend y PostgreSQL ya se comunican entre sí, permitiendo la persistencia de jugadores. La conexión del juego y de la aplicación web con el backend se incorporará progresivamente.
 
 ## Tecnologías
 
-Las principales tecnologías previstas o utilizadas en el proyecto son:
-
-- **Unity 2020.3.33f1** — desarrollo del Aim Trainer.
-- **C#** — lógica del videojuego.
-- **Python** — validación de datos, análisis y futuro backend.
-- **Jenkins** — integración continua y automatización.
-- **Git / GitHub** — control de versiones y gestión del desarrollo.
-- **Docker / Docker Desktop** — ejecución reproducible del entorno Jenkins y futura contenerización de servicios.
-
-Las tecnologías correspondientes al backend, frontend y persistencia se concretarán durante las iteraciones en las que se desarrollen dichos componentes.
+| Tecnología | Función |
+|---|---|
+| Unity 2020.3.33f1 | Desarrollo del Aim Trainer. |
+| C# | Lógica del videojuego. |
+| Python | Backend, validación y análisis de datos. |
+| FastAPI | Desarrollo de la API REST. |
+| Uvicorn | Ejecución del backend. |
+| PostgreSQL | Almacenamiento persistente de datos. |
+| Psycopg 3 | Comunicación entre Python y PostgreSQL. |
+| Pydantic | Validación de datos de la API. |
+| Adminer | Administración de la base de datos. |
+| JSON Schema | Definición y validación del contrato de datos. |
+| HTML, CSS y JavaScript | Desarrollo de la aplicación web. |
+| Jenkins | Integración continua y automatización. |
+| Docker y Docker Compose | Contenerización y gestión de servicios. |
+| Git y GitHub | Control de versiones y gestión del desarrollo. |
 
 ## Estructura del repositorio
 
-La estructura principal del repositorio es:
-
 ```text
 Aim_trainer_platform/
-│
+├── backend/
+├── Database/
+│   ├── infrastructure/
+│   └── sql/
 ├── DevOps/
+│   ├── documentation/
 │   └── json-validation/
-│       ├── samples/
-│       ├── session.schema.json
-│       ├── validate_json.py
-│       └── requirements.txt
-│
 ├── docs/
 │   ├── images/
+│   ├── backend.md
+│   ├── database.md
 │   ├── devops_jenkins.md
 │   ├── unity.md
 │   └── web_app.md
-│
 ├── unity_game/
 │   └── AimTrainer/
-│       ├── Assets/
-│       ├── Packages/
-│       └── ProjectSettings/
-│
 ├── web_app/
-│
 ├── Dockerfile
 ├── Jenkinsfile
 ├── .gitignore
 └── README.md
 ```
-### `docs/`
 
-Contiene distintos archivos .md en los que se explican las funcionalidades, avances o estado actual de cada una de las partes del proyecto en el momento actual.
+| Directorio | Contenido |
+|---|---|
+| `backend/` | API REST, conexión con la base de datos y lógica del backend. |
+| `Database/` | Infraestructura y scripts SQL de la base de datos. |
+| `DevOps/` | Herramientas de validación, integración continua y automatización documental. |
+| `docs/` | Documentación técnica de los componentes. |
+| `unity_game/` | Proyecto Unity del Aim Trainer. |
+| `web_app/` | Aplicación web de visualización de datos. |
 
-También tiene una carpeta de imágenes relacionadas con la documentación, como esquemas o capturas importantes para la explicación.
+Los archivos generados localmente, entornos virtuales y archivos que contienen credenciales quedan excluidos del control de versiones mediante `.gitignore`.
 
-### `unity_game/AimTrainer`
+## Ejecutar el proyecto
 
-Contiene el proyecto del Aim Trainer desarrollado con Unity.
+### Requisitos
 
-Los directorios importantes que deben mantenerse bajo control de versiones son:
+- Unity 2020.3.33f1.
+- Python 3.
+- Docker y Docker Compose.
+- Git.
 
-- `Assets/` — escenas, scripts y recursos del juego.
-- `Packages/` — configuración de paquetes utilizados por Unity.
-- `ProjectSettings/` — configuración compartida del proyecto.
+### Obtener el repositorio
 
-Directorios generados localmente por Unity como `Library`, `Temp`, `Logs`, `Build`, `Builds` o `UserSettings` no forman parte del repositorio.
+```bash
+git clone https://github.com/sermg15/Aim_trainer_platform.git
+```
 
-La estructura irá creciendo conforme se incorporen el backend, frontend, scripts de análisis y configuración DevOps.
+### Unity
+
+Abrir mediante Unity Hub el proyecto situado en:
+
+```text
+unity_game/AimTrainer
+```
+
+Utilizar la versión de Unity indicada en los requisitos, abrir la escena inicial y ejecutar el juego.
+
+Más información en [Documentación de Unity](docs/unity.md).
+
+### Base de datos
+
+Desde el directorio `Database/infrastructure/`, crear el archivo `.env` utilizando `.env.example` como plantilla y configurar las credenciales locales.
+
+Levantar los servicios:
+
+```bash
+docker compose up -d
+```
+
+Adminer estará disponible en:
+
+```text
+http://127.0.0.1:8081
+```
+
+Para inicializar el modelo de datos, seguir las instrucciones de la [documentación de la base de datos](docs/database.md).
+
+### Backend
+
+Con PostgreSQL en funcionamiento y la tabla de jugadores inicializada, crear y activar un entorno virtual Python desde el directorio `backend/`.
+
+Instalar las dependencias:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Ejecutar el backend:
+
+```bash
+python -m uvicorn main:app --reload
+```
+
+La API estará disponible en:
+
+```text
+http://127.0.0.1:8000
+```
+
+La documentación interactiva Swagger UI estará disponible en:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Más información en [Documentación del backend](docs/backend.md).
+
+### DevOps
+
+La configuración de Jenkins y las herramientas de automatización se describen en la [documentación de DevOps y Jenkins](docs/devops_jenkins.md).
 
 ## Estrategia de ramas
 
-El proyecto utiliza un flujo de trabajo basado en ramas.
+El proyecto utiliza un flujo de trabajo basado en ramas:
 
-### `main`
+- `main`: versiones estables y validadas de la plataforma.
+- `develop`: rama principal de integración durante el desarrollo.
+- `feature/...`: desarrollo de nuevas funcionalidades.
+- `fix/...`: corrección de errores.
+- `docs/...`: cambios exclusivamente documentales.
+- `hotfix/...`: correcciones críticas sobre versiones estables.
 
-Contiene las versiones estables y validadas de la plataforma.
+Cada rama de trabajo puede abarcar una o varias tareas relacionadas con una misma funcionalidad.
 
-Las versiones globales del proyecto se generan a partir de estados estables integrados en esta rama.
-
-### `develop`
-
-Es la rama principal de integración durante el desarrollo.
-
-Las nuevas funcionalidades y correcciones se integran en `develop` mediante Pull Requests después de ser probadas.
-
-### Ramas de trabajo
-
-Para cada tarea se crea una rama específica a partir de `develop`.
-
-Ejemplos:
-
-```text
-feature/main-menu
-feature/session-data
-fix/target-spawn
-docs/update-readme
-```
-
-De forma general se utilizan:
-
-- `feature/...` para nuevas funcionalidades;
-- `fix/...` para correcciones;
-- `docs/...` para cambios exclusivamente documentales;
-- `hotfix/...` para correcciones críticas sobre una versión estable cuando sea necesario.
-
-Una vez terminado y probado el trabajo, se realiza un Pull Request hacia `develop`.
+Una vez completado y probado el desarrollo, se realiza un Pull Request hacia `develop`.
 
 ## Convención de commits
 
-Se utilizan prefijos que permitan identificar rápidamente el propósito de cada cambio:
+Se utilizan prefijos que permiten identificar el propósito de cada cambio:
 
 ```text
 feat: nueva funcionalidad
 fix: corrección de errores
 docs: documentación
 test: pruebas
-refactor: cambios internos sin modificar comportamiento
-ci: cambios relacionados con integración continua
-chore: tareas de mantenimiento
+refactor: cambios internos
+ci: integración continua
+chore: mantenimiento
 ```
-
-Ejemplo:
-
-```text
-feat: add initial main menu navigation
-```
-
-## Ejecutar el proyecto
-
-### Requisitos
-
-Para abrir el proyecto se recomienda utilizar:
-
-```text
-Unity 2020.3.33f1
-```
-
-Utilizar otra versión de Unity puede provocar modificaciones automáticas de archivos del proyecto o problemas de compatibilidad.
-
-### Abrir el proyecto
-
-1. Clonar el repositorio:
-
-```bash
-git clone https://github.com/sermg15/Aim_trainer_platform.git
-```
-
-2. Abrir **Unity Hub**.
-
-3. Seleccionar **Open / Add project from disk**.
-
-4. Seleccionar el directorio:
-
-```text
-unity_game/AimTrainer
-```
-
-5. Abrir el proyecto utilizando Unity `2020.3.33f1`.
-
-6. Esperar a que Unity importe y prepare los recursos necesarios.
-
-## Probar el Aim Trainer
-
-Una vez abierto el proyecto en Unity:
-
-1. Abrir la escena inicial incluida en la configuración de Build Settings.
-2. Pulsar **Play**.
-3. Utilizar el menú inicial para acceder al juego.
-4. Iniciar una partida.
-5. Completar el ciclo de juego hasta que finalice la sesión.
-6. Es posible volver a iniciar una nueva partida al terminar.
-
-Al finalizar una sesión, el juego registra los datos de la partida y genera
-un archivo JSON con la información de sesión, targets y clics.
-
-Los archivos seleccionados como casos de referencia pueden validarse mediante
-las herramientas disponibles en `DevOps/json-validation/`.
 
 ## Versionado
 
-El proyecto distingue entre dos niveles de versionado.
+El proyecto distingue entre dos niveles de versionado:
 
-### Versiones de componentes
+- **Versiones de componente:** identifican incrementos independientes de Unity, backend, frontend, esquema de datos y pipeline.
+- **Versiones globales:** representan estados integrados y validados de toda la plataforma.
 
-Los diferentes componentes evolucionan de forma independiente.
+Los tags de componente se crean sobre estados integrados y validados en `develop`, mientras que los tags globales se crean sobre versiones estables de `main`.
 
-Ejemplos:
-
-```text
-unity-v0.1.0
-unity-v0.2.0
-pipeline-v0.1.0
-backend-v0.1.0
-frontend-v0.1.0
-```
-
-Los tags de componente se crean sobre el commit de `develop` en el que
-dicho componente queda integrado y validado.
-
-Los tags globales se crean sobre estados estables de `main` y representan
-una versión integrada de toda la plataforma.
-
-### Versiones globales
-
-Las versiones globales representan un estado integrado de toda la plataforma.
-
-Durante el desarrollo se utilizan versiones `v0.x.0`, mientras que `v1.0.0` representará la primera versión completa del sistema dentro del alcance del TFG.
+Durante el desarrollo se utilizan versiones globales `v0.x.0`. La versión `v1.0.0` representará la primera versión completa del sistema dentro del alcance del TFG.
 
 ## Metodología de desarrollo
 
 El proyecto sigue una metodología **iterativa e incremental**.
 
-Cada iteración introduce nuevas funcionalidades o mejoras sobre el estado anterior del sistema. Paralelamente se incorporan progresivamente prácticas DevOps y comprobaciones automáticas al proceso de integración.
+Cada iteración incorpora nuevas funcionalidades o mejoras sobre el estado anterior del sistema, junto con prácticas DevOps y comprobaciones que permiten validar los incrementos desarrollados.
 
-El objetivo es que cada incremento pueda ser probado y documentado antes de continuar con el siguiente.
+La planificación, el seguimiento de tareas, las decisiones técnicas y el histórico de avances por iteraciones se mantienen en Notion.
 
 ## Documentación técnica
 
-La documentación específica de cada componente se encuentra en la carpeta docs/.
-
-Actualmente disponible:
-
 - [Unity](docs/unity.md)
+- [Backend](docs/backend.md)
+- [Base de datos](docs/database.md)
 - [DevOps y Jenkins](docs/devops_jenkins.md)
 - [Aplicación web](docs/web_app.md)
 
