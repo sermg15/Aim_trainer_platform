@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class MenuManager : MonoBehaviour
 {
@@ -29,6 +30,21 @@ public class MenuManager : MonoBehaviour
     // Reference to the GameSummaryUI for updating the summary
     [SerializeField] private GameSummaryUI gameSummaryUI;
 
+    [Header("Player Management")]
+    [SerializeField] private PlayerManager playerManager;
+
+    [Header("Register Menu")]
+    [SerializeField] private TMP_InputField registerUsernameInput;
+    [SerializeField] private TMP_Text registerMessage;
+    [SerializeField] private Button registerButton;
+    [SerializeField] private Button registerBackButton;
+
+    [Header("Login Menu")]
+    [SerializeField] private TMP_InputField loginUsernameInput;
+    [SerializeField] private TMP_Text loginMessage;
+    [SerializeField] private Button loginButton;
+    [SerializeField] private Button loginBackButton;
+
     private void Awake()
     {
         gameManager.OnGameEnded += EndGame;
@@ -53,18 +69,25 @@ public class MenuManager : MonoBehaviour
 
     public void ShowMainMenu()
     {
+        playerManager.ClearSelectedPlayer();
+
         HideAllMenus();
         mainMenu.SetActive(true);
     }
 
     public void ShowLoginMenu()
     {
+        playerManager.ClearSelectedPlayer();
+        loginMessage.text = "";
+
         HideAllMenus();
         loginMenu.SetActive(true);
     }
 
     public void ShowRegisterMenu()
     {
+        registerMessage.text = "";
+
         HideAllMenus();
         registerMenu.SetActive(true);
     }
@@ -108,14 +131,72 @@ public class MenuManager : MonoBehaviour
 
     public void CreateNewPlayer()
     {
-        Debug.Log("Creating New Player");
-        Debug.Log("WORKING ON IT...");
+        if (playerManager.IsBusy)
+            return;
+
+        registerMessage.text = "Creating player...";
+        SetPlayerMenusInteractable(false);
+
+        playerManager.RegisterPlayer(
+            registerUsernameInput.text,
+            player =>
+            {
+                SetPlayerMenusInteractable(true);
+
+                registerMessage.text = "";
+                registerUsernameInput.text = "";
+
+                loginUsernameInput.text = player.Username;
+
+                ShowLoginMenu();
+            },
+            error =>
+            {
+                SetPlayerMenusInteractable(true);
+                registerMessage.text = error;
+            }
+        );
     }
+
 
     public void LoginPlayer()
     {
-        Debug.Log("Logging In Player");
-        Debug.Log("WORKING ON IT...");
+        if (playerManager.IsBusy)
+            return;
+
+        loginMessage.text = "Checking player...";
+        SetPlayerMenusInteractable(false);
+
+        playerManager.SelectPlayer(
+            loginUsernameInput.text,
+            player =>
+            {
+                SetPlayerMenusInteractable(true);
+                loginMessage.text = "";
+
+                Debug.Log(
+                    $"Player selected: {player.Username} | ID: {player.Id}"
+                );
+
+                ShowSettingsMenu();
+            },
+            error =>
+            {
+                SetPlayerMenusInteractable(true);
+                loginMessage.text = error;
+            }
+        );
+    }
+
+    private void SetPlayerMenusInteractable(bool interactable)
+    {
+        registerButton.interactable = interactable;
+        registerBackButton.interactable = interactable;
+        registerUsernameInput.interactable = interactable;
+
+        loginButton.interactable = interactable;
+        loginBackButton.interactable = interactable;
+        loginUsernameInput.interactable = interactable;
     }
 
     public void ShowAnalysis()
