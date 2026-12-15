@@ -207,6 +207,14 @@ public class MenuManager : MonoBehaviour
 
     public void StartGame()
     {
+        if (!gameManager.CanStartGame)
+        {
+            Debug.LogWarning("No valid player selected.");
+            ShowLoginMenu();
+            loginMessage.text = "Please select a valid player.";
+            return;
+        }
+
         GameSettings settings = new GameSettings();
         string selectedOption = targetsDropdown.options[targetsDropdown.value].text;
         string selectedSize = targetSizeDropdown.options[targetSizeDropdown.value].text;

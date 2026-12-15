@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -12,14 +13,13 @@ public class GameManager : MonoBehaviour
     [SerializeField] private SessionRecorder sessionRecorder;
     [SerializeField] private InputManager inputManager;
     [SerializeField] private HUDController hudController;
+    [SerializeField] private PlayerManager playerManager;
 
     private bool isPaused = false;
     private bool inGame;
 
     public bool IsPaused => isPaused;
     public bool InGame => inGame;
-
-    private const string playerId = "TestPlayer";
 
     // Event to notify when the game has ended
     public event System.Action OnGameEnded;
@@ -30,6 +30,12 @@ public class GameManager : MonoBehaviour
 
     // Check time while game is running
     private float gameStartTime;
+
+    public bool CanStartGame =>
+        playerManager != null &&
+        playerManager.HasSelectedPlayer &&
+        Guid.TryParse(playerManager.CurrentPlayer.Id, out Guid id) &&
+        id != Guid.Empty;
 
     private void Awake()
     {
@@ -45,6 +51,14 @@ public class GameManager : MonoBehaviour
 
     public void StartGame(GameSettings settings)
     {
+        if (!CanStartGame)
+        {
+            Debug.LogError("Cannot start game without a valid player.");
+            return;
+        }
+
+        string playerId = playerManager.CurrentPlayer.Id;
+
         Time.timeScale = 1f;
         isPaused = false;
         inGame = true;
@@ -60,6 +74,8 @@ public class GameManager : MonoBehaviour
         targetManager.StartGame();
 
         Debug.Log("Targets set to: " + targetManager.maxTargets);
+
+        Debug.Log($"Game started by: {playerManager.CurrentPlayer.Username}" + $" | Player ID: {playerId}");
     }
 
     public void Update()

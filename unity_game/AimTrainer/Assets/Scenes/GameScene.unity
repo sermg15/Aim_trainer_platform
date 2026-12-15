@@ -13209,6 +13209,7 @@ MonoBehaviour:
   sessionRecorder: {fileID: 746138075}
   inputManager: {fileID: 25277130}
   hudController: {fileID: 1230684988}
+  playerManager: {fileID: 659284057}
 --- !u!1 &1748284054
 GameObject:
   m_ObjectHideFlags: 0
