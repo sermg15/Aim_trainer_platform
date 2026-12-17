@@ -4,7 +4,7 @@
 
 El backend tiene como objetivo centralizar la comunicación entre las aplicaciones de la plataforma y la base de datos.
 
-En su primera versión permite crear y consultar jugadores persistentes. Será utilizado tanto por Unity como por la futura aplicación web, evitando que estas aplicaciones tengan que conectarse directamente a la base de datos.
+En su primera versión permite crear y consultar jugadores persistentes. Actualmente es utilizado por Unity para la creación y consulta de jugadores. Posteriormente será utilizado también por la aplicación web, evitando que los clientes tengan que conectarse directamente a la base de datos.
 
 ## 2. Tecnologías utilizadas
 
