@@ -16,7 +16,10 @@ El proyecto se encuentra actualmente en desarrollo y está compuesto por los sig
 
 - Ejecución de partidas configurables.
 - Interfaz de usuario y HUD.
+- Creación y selección de jugadores mediante el backend.
+- Gestión de errores de comunicación y validación de formularios.
 - Registro de sesiones, objetivos, aciertos, timeouts, clics y tiempos de reacción.
+- Asociación de partidas al identificador UUID del jugador seleccionado.
 - Exportación de los datos de las partidas en formato JSON.
 
 ### Backend
@@ -46,17 +49,27 @@ El proyecto se encuentra actualmente en desarrollo y está compuesto por los sig
 - Prototipo de visualización de datos y estadísticas de las partidas.
 - Pendiente de integración con el backend.
 
-La integración de Unity con la API de jugadores se encuentra todavía en desarrollo. Actualmente no se dispone de autenticación mediante contraseña ni de almacenamiento de partidas en la base de datos.
+Unity se encuentra integrado con el backend para la creación y selección de jugadores persistentes. Actualmente no se dispone de autenticación mediante contraseña ni de almacenamiento de partidas en la base de datos. Las sesiones continúan exportándose localmente en formato JSON.
 
 ## Arquitectura
 
 La arquitectura de la plataforma se organiza en componentes independientes.
 
-El backend centralizará la comunicación entre Unity, la aplicación web y la base de datos, evitando el acceso directo de los clientes a PostgreSQL.
+El backend centraliza la comunicación entre Unity y PostgreSQL, evitando el acceso directo del videojuego a la base de datos.
 
-Actualmente, Unity genera archivos JSON con los datos de las partidas. Estos archivos pueden validarse mediante las herramientas de validación integradas en Jenkins.
+Actualmente, la plataforma permite crear y seleccionar jugadores persistentes desde Unity mediante peticiones HTTP.
 
-El backend y PostgreSQL ya se comunican entre sí, permitiendo la persistencia de jugadores. La conexión del juego y de la aplicación web con el backend se incorporará progresivamente.
+```text
+Unity ←→ Backend ←→ PostgreSQL
+```
+
+Cada partida se asocia al identificador UUID del jugador seleccionado y genera un archivo JSON con los datos de la sesión.
+
+```text
+Unity → JSON de sesión → Validación Python / Jenkins
+```
+
+La arquitectura se ampliará progresivamente para incorporar el análisis de partidas, su almacenamiento persistente y la integración con la aplicación web.
 
 ## Tecnologías
 
@@ -129,19 +142,6 @@ Los archivos generados localmente, entornos virtuales y archivos que contienen c
 ```bash
 git clone https://github.com/sermg15/Aim_trainer_platform.git
 ```
-
-### Unity
-
-Abrir mediante Unity Hub el proyecto situado en:
-
-```text
-unity_game/AimTrainer
-```
-
-Utilizar la versión de Unity indicada en los requisitos, abrir la escena inicial y ejecutar el juego.
-
-Más información en [Documentación de Unity](docs/unity.md).
-
 ### Base de datos
 
 Desde el directorio `Database/infrastructure/`, crear el archivo `.env` utilizando `.env.example` como plantilla y configurar las credenciales locales.
@@ -189,6 +189,32 @@ http://127.0.0.1:8000/docs
 ```
 
 Más información en [Documentación del backend](docs/backend.md).
+
+### Unity
+
+Para utilizar las funcionalidades de creación y selección de jugadores es necesario tener PostgreSQL y el backend en funcionamiento.
+
+Abrir mediante Unity Hub el proyecto situado en:
+
+```text
+unity_game/AimTrainer
+```
+
+Utilizar la versión de Unity indicada en los requisitos.
+
+Comprobar que la dirección del backend configurada en PlayerApiClient corresponde al entorno de ejecución. Por defecto:
+
+```text
+http://127.0.0.1:8000
+```
+
+Abrir la escena inicial y ejecutar el juego.
+
+Desde el menú principal se puede crear un nuevo jugador o seleccionar uno existente antes de acceder a la configuración de partida.
+
+Al finalizar una partida, se genera un archivo JSON asociado al identificador persistente del jugador seleccionado.
+
+Más información en [Documentación de Unity](docs/unity.md).
 
 ### DevOps
 
