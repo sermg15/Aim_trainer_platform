@@ -11,11 +11,13 @@ El componente Unity implementa el videojuego Aim Trainer.
 
 Sus responsabilidades principales son:
 
+- gestionar la creación y selección de jugadores mediante el backend;
 - ejecutar las sesiones de entrenamiento;
 - gestionar objetivos e interacción del jugador;
 - aplicar la configuración seleccionada;
 - mostrar información de la partida mediante HUD y menús;
 - registrar la telemetría generada;
+- asociar cada sesión al identificador persistente del jugador;
 - exportar los datos de sesión para su posterior análisis.
 
 ## 3. Arquitectura actual
@@ -34,7 +36,10 @@ Sus principales responsabilidades son:
 - inicializar y actualizar GameData;
 - coordinar el registro de la sesión;
 - recibir los eventos generados por otros sistemas;
-- notificar la finalización de la partida mediante OnGameEnded.
+- notificar la finalización de la partida mediante OnGameEnded;
+- comprobar que existe un jugador seleccionado con un identificador válido antes de iniciar una partida;
+- recuperar el identificador persistente del jugador desde PlayerManager;
+- proporcionar dicho identificador a SessionRecorder al iniciar la sesión.
 
 ### TargetManager
 
@@ -156,7 +161,18 @@ Entre ellas se encuentran:
 - confirmación de salida;
 - resumen final.
 
-No controla el estado interno de la partida, responsabilidad que pertenece a GameManager.
+Además de gestionar la navegación, MenuManager se encarga de:
+
+- recoger los datos introducidos en los formularios de registro y selección de jugadores;
+- solicitar las operaciones correspondientes a PlayerManager;
+- mostrar mensajes de información y error;
+- desactivar temporalmente los elementos de interacción mientras existe una petición pendiente;
+- permitir el acceso a la configuración únicamente tras seleccionar correctamente un jugador;
+- comprobar la disponibilidad de un perfil válido antes de iniciar una partida.
+
+La navegación hacia el siguiente menú depende del resultado de la operación solicitada.
+
+MenuManager no realiza peticiones HTTP directamente ni controla el estado interno de la partida.
 
 ### GameSettings
 
@@ -167,24 +183,126 @@ Actualmente contiene:
 - número máximo de objetivos;
 - multiplicador de tamaño de los objetivos.
 
-## 4. Flujo de ejecución
-Una partida comienza desde la pantalla de configuración.
+### PlayerApiClient
 
+Gestiona la comunicación HTTP entre Unity y el backend mediante UnityWebRequest.
+
+Sus principales responsabilidades son:
+
+- configurar la dirección del backend y el tiempo máximo de espera;
+- consultar los jugadores existentes mediante GET /players;
+- crear jugadores mediante POST /players;
+- serializar y deserializar los datos JSON utilizando Newtonsoft.Json;
+- gestionar las respuestas HTTP y los errores de comunicación;
+- comunicar los resultados mediante callbacks.
+
+Las peticiones se realizan mediante corrutinas para evitar bloquear la ejecución del juego mientras se espera la respuesta del servidor.
+
+### PlayerCreateRequest
+
+Representa los datos enviados al backend para crear un jugador.
+
+Contiene únicamente el nombre de usuario (`username`).
+
+### PlayerResponse
+
+Representa los datos de un jugador recuperado desde el backend.
+
+| Campo JSON | Propiedad C# | Descripción |
+|---|---|---|
+| `id` | Id | Identificador UUID del jugador. |
+| `username` | Username | Nombre del jugador. |
+| `created_at` | CreatedAt | Fecha de creación del perfil. |
+
+Los identificadores y las fechas de creación son generados por PostgreSQL, no por Unity.
+
+### PlayerManager
+
+Gestiona la creación y selección de jugadores durante la ejecución de la aplicación.
+
+Sus principales responsabilidades son:
+
+- realizar una validación básica de los nombres introducidos;
+- solicitar la creación y consulta de jugadores mediante PlayerApiClient;
+- comprobar la existencia del jugador seleccionado;
+- comprobar la validez de su identificador UUID;
+- almacenar el perfil seleccionado en CurrentPlayer;
+- evitar peticiones simultáneas mediante IsBusy;
+- interpretar los errores de la API y proporcionar mensajes comprensibles;
+- eliminar el perfil seleccionado cuando corresponde.
+
+El perfil se mantiene en memoria durante la ejecución del juego. La persistencia del jugador se realiza en PostgreSQL a través del backend.
+
+## 4. Flujo de ejecución
+## 4. Flujo de ejecución
+
+### Creación de jugador
+
+```text
+Register Menu
+    ↓
+MenuManager.CreateNewPlayer()
+    ↓
+PlayerManager.RegisterPlayer()
+    ↓
+PlayerApiClient.CreatePlayer()
+    ↓
+POST /players → Backend → PostgreSQL
+    ↓
+Respuesta de la API
+    ├── Éxito → Login Menu
+    └── Error → Mensaje en Register Menu
 ```
-Configuración
+
+Cuando se crea correctamente un jugador, se rellena automáticamente su nombre en el formulario de selección.
+
+### Selección de jugador
+
+```text
+Login Menu
+    ↓
+MenuManager.LoginPlayer()
+    ↓
+PlayerManager.SelectPlayer()
+    ↓
+PlayerApiClient.GetPlayers()
+    ↓
+GET /players → Backend → PostgreSQL
+    ↓
+Comprobación del jugador
+    ├── Existe → CurrentPlayer → Settings Menu
+    └── Error o no existe → Mensaje en Login Menu
+```
+
+El perfil seleccionado se mantiene en memoria para su utilización durante las partidas.
+
+Este proceso permite seleccionar perfiles existentes, pero no constituye un sistema de autenticación.
+
+### Inicio de partida
+
+```text
+Settings Menu
     ↓
 MenuManager.StartGame()
     ↓
+Comprobación de jugador válido
+    ↓
 GameManager.StartGame()
+    ↓
+Obtención del UUID desde PlayerManager
     ↓
 Inicialización de GameData
     ↓
-SessionRecorder.StartSession()
+SessionRecorder.StartSession(playerId, ...)
     ↓
 TargetManager.StartGame()
     ↓
 Spawn de objetivos
 ```
+
+Si no existe un jugador válido, se impide el inicio de la partida.
+
+El identificador del jugador se obtiene del perfil seleccionado, sin necesidad de realizar una nueva petición HTTP al comenzar cada sesión.
 
 Durante la partida, los diferentes sistemas generan eventos que permiten mantener actualizado el estado:
 
@@ -282,6 +400,9 @@ La configuración se fija antes de iniciar la sesión y no cambia durante la par
 
 El registro de una sesión comienza al iniciar la partida mediante SessionRecorder.StartSession().
 
+Al iniciar la sesión, GameManager proporciona a SessionRecorder el identificador UUID del jugador seleccionado.
+Este identificador se mantiene asociado a la sesión durante toda la partida y se incorpora al archivo JSON generado al finalizar.
+
 A partir de ese momento se registran:
 
 - configuración utilizada;
@@ -333,8 +454,20 @@ SessionData
 ├── targets[]
 └── clicks[]
 ```
+El campo `playerId` almacena el identificador UUID del jugador seleccionado, recuperado desde el backend antes de iniciar la partida.
+Este identificador permite relacionar distintas sesiones con un mismo jugador, incluso cuando se han generado en diferentes ejecuciones del juego.
 
-targetSize almacena el multiplicador aplicado al tamaño de los objetivos durante la sesión.
+Ejemplo:
+
+```json
+{
+    "playerId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+El identificador se almacena como una cadena de texto. Su valor procede de PostgreSQL y no se genera en Unity.
+
+`targetSize` almacena el multiplicador aplicado al tamaño de los objetivos durante la sesión.
 
 ### TargetData
 
@@ -435,6 +568,30 @@ Las posiciones se registran en coordenadas normalizadas para evitar dependencia 
 
 Se utiliza Newtonsoft.Json para permitir valores null.
 
+### Comunicación con el backend
+
+Unity se comunica con el backend mediante peticiones HTTP utilizando UnityWebRequest y JSON como formato de intercambio de datos.
+
+Las peticiones se ejecutan mediante corrutinas y callbacks, permitiendo separar la comunicación con el servidor de la lógica de los menús.
+
+Unity no accede directamente a PostgreSQL.
+
+### Gestión de jugadores
+
+Se separan las responsabilidades de comunicación, gestión de jugadores e interfaz entre PlayerApiClient, PlayerManager y MenuManager.
+
+Los jugadores se identifican mediante un UUID persistente generado por PostgreSQL. Este identificador permite asociar las sesiones a un jugador sin depender de su nombre.
+
+Las validaciones locales mejoran la experiencia del usuario, mientras que el backend y PostgreSQL mantienen la responsabilidad de validar los datos y garantizar su integridad.
+
+### Configuración del backend
+
+La dirección base del backend y el tiempo máximo de espera se configuran mediante el Inspector de Unity.
+
+La dirección utilizada en el entorno de desarrollo es `http://127.0.0.1:8000`, con un timeout inicial de 10 segundos.
+
+La configuración externa de la dirección del backend se incorporará en un desarrollo posterior.
+
 ## 9. Pruebas y validación
 
 Las comprobaciones principales del componente incluyen:
@@ -450,27 +607,45 @@ Las comprobaciones principales del componente incluyen:
 - actualización del HUD;
 - coherencia del resumen final;
 - generación correcta del JSON;
-- partidas consecutivas sin contaminación de estado.
+- partidas consecutivas sin contaminación de estado;
+- creación y consulta de jugadores mediante la API;
+- validación de nombres y gestión de jugadores duplicados;
+- gestión de errores de conexión con el backend;
+- gestión de errores por indisponibilidad de PostgreSQL;
+- navegación de los menús condicionada al resultado de las peticiones;
+- selección de jugadores existentes;
+- rechazo del inicio de partidas sin un jugador válido;
+- asociación del UUID persistente a los JSON generados;
+- partidas consecutivas con el mismo jugador;
+- cambio de jugador entre partidas;
+- conservación del identificador del jugador entre distintas ejecuciones.
 
 Las pruebas detalladas y evidencias se registran en las tareas correspondientes del proyecto.
 
 ## 10. Limitaciones actuales
 
-Las limitaciones que tiene ahora mismo la aplicación, que se irán subsanando con el desarrollo de las siguientes iteraciones, son:
+- **Autenticación:** la selección de jugadores se realiza mediante su nombre, sin contraseñas ni mecanismos de autenticación.
+- **Persistencia de partidas:** únicamente se almacenan los perfiles de jugadores en PostgreSQL.
+- **Exportación JSON local:** las sesiones se exportan como archivos locales y todavía no se envían automáticamente al backend.
+- **Configuración de conexión:** la dirección del backend se configura desde el Inspector de Unity. No existe todavía un archivo de configuración externo.
+- **Integración web:** la aplicación web todavía no está conectada al backend ni al videojuego.
+- **Feedback sonoro:** pendiente de implementación.
 
-- PlayerId todavía provisional: no detecta el usuario registrado actualmente. Se usa uno por defecto siempre en todas las pruebas. 
-- JSON local: se guarda en una carpeta local. No se envía a una base de datos como se quiere hacer en un futuro. 
-- Sin backend: no hay base de datos donde guardar toda la información. 
-- Sin persistencia centralizada
-- Sin envío automático
-- Sin integración web: de momento no se pueden ver los datos de la web. No redirige el juego a esta. 
-- Feedback sonoro todavía pendiente
+## 11. Integración actual y futura
 
-## 11. Integración futura
+Actualmente, Unity se comunica con el backend para crear y consultar jugadores persistentes.
 
-Actualmente Unity exporta las sesiones localmente como archivos JSON.
+```text
+Unity
+    ↕ HTTP / JSON
+Backend
+    ↕ SQL
+PostgreSQL
+```
 
-La arquitectura objetivo sustituirá progresivamente este paso manual por el envío de las sesiones al backend:
+Las sesiones generadas se asocian al UUID del jugador seleccionado y se exportan localmente como archivos JSON.
+
+La arquitectura objetivo ampliará esta comunicación para permitir el envío automático de las sesiones, su almacenamiento, análisis y visualización.
 
 ```text
 Unity
@@ -484,7 +659,7 @@ Analytics
 Aplicación web
 ```
 
-Unity no accederá directamente a la base de datos. La comunicación y la persistencia se centralizarán a través del backend.
+Unity no accederá directamente a la base de datos. La comunicación y la persistencia se centralizan a través del backend.
 
 ## 12. Criterio de mantenimiento
 
