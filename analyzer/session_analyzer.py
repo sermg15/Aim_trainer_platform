@@ -1,0 +1,114 @@
+import statistics
+import argparse
+import json
+
+from pathlib import Path
+
+def calculate_summary(session):
+    targets = session["targets"]
+    clicks = session["clicks"]
+
+    total_targets = len(targets)
+
+    targets_hit = 0
+    for target in targets:
+        if target["result"] == "hit":
+            targets_hit += 1
+
+    targets_timeout = 0
+    for target in targets:
+        if target["result"] == "timeout":
+            targets_timeout += 1
+
+    total_clicks = len(clicks)
+
+    successful_clicks = 0
+    for click in clicks:
+        if click["hit"]:
+            successful_clicks += 1
+
+    missed_clicks = total_clicks - successful_clicks
+
+    accuracy = (
+        successful_clicks / total_clicks * 100
+        if total_clicks > 0 else None
+    )
+
+    hit_rate = (
+        targets_hit / total_targets * 100
+        if total_targets > 0 else None
+    )
+
+    return {
+        "totalTargets": total_targets,
+        "targetsHit": targets_hit,
+        "targetsTimeout": targets_timeout,
+        "totalClicks": total_clicks,
+        "successfulClicks": successful_clicks,
+        "missedClicks": missed_clicks,
+        "accuracyPercent": accuracy,
+        "hitRatePercent": hit_rate
+    }
+
+def calculate_reaction_times(session):
+    reaction_times = [
+        target["reactionTimeMs"]
+        for target in session["targets"]
+        if target["result"] == "hit"
+    ]
+
+    if not reaction_times:
+        return {
+            "sampleCount": 0,
+            "averageMs": None,
+            "medianMs": None,
+            "minMs": None,
+            "maxMs": None,
+            "standardDeviationMs": None
+        }
+
+    return {
+        "sampleCount": len(reaction_times),
+        "averageMs": statistics.mean(reaction_times),
+        "medianMs": statistics.median(reaction_times),
+        "minMs": min(reaction_times),
+        "maxMs": max(reaction_times),
+        "standardDeviationMs": statistics.pstdev(reaction_times)
+    }
+
+def analyze_session(session):
+    return {
+        "analysisVersion": "1.0",
+        "sessionId": session["sessionId"],
+        "playerId": session["playerId"],
+        "timestamp": session["timestamp"],
+
+        "settings": {
+            "maxTargets": session["maxTargets"],
+            "targetSize": session["targetSize"],
+            "targetLifetimeSeconds": session["targetLifetimeSeconds"]
+        },
+
+        "summary": calculate_summary(session),
+        "reactionTimes": calculate_reaction_times(session)
+    }
+
+def main():
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument("session_file")
+
+    args = parser.parse_args()
+
+    session_path = Path(args.session_file)
+
+    with session_path.open("r", encoding="utf-8") as file:
+        session = json.load(file)
+
+    results = analyze_session(session)
+
+    print(json.dumps(results, indent=4, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
