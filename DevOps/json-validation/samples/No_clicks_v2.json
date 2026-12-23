@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "2.0",
+  "sessionId": "20261222_124309_936",
+  "playerId": "2eed0992-ce6c-41e0-8d34-95845d32bd4b",
+  "timestamp": "2026-12-22T12:43:09.9367583Z",
+  "maxTargets": 10,
+  "targetLifetimeSeconds": 1.5,
+  "targetSize": 1.0,
+  "targets": [
+    {
+      "targetId": 0,
+      "spawnTimeMs": 0.0,
+      "despawnTimeMs": 1499.62622,
+      "targetX": 0.167870432,
+      "targetY": 0.578901,
+      "result": "timeout",
+      "reactionTimeMs": null
+    },
+    {
+      "targetId": 1,
+      "spawnTimeMs": 1499.62622,
+      "despawnTimeMs": 3000.1145,
+      "targetX": 0.312039644,
+      "targetY": 0.6785369,
+      "result": "timeout",
+      "reactionTimeMs": null
+    },
+    {
+      "targetId": 2,
+      "spawnTimeMs": 3000.1145,
+      "despawnTimeMs": 4500.60254,
+      "targetX": 0.284290254,
+      "targetY": 0.599823952,
+      "result": "timeout",
+      "reactionTimeMs": null
+    },
+    {
+      "targetId": 3,
+      "spawnTimeMs": 4500.60254,
+      "despawnTimeMs": 6000.93848,
+      "targetX": 0.912563443,
+      "targetY": 0.3028023,
+      "result": "timeout",
+      "reactionTimeMs": null
+    },
+    {
+      "targetId": 4,
+      "spawnTimeMs": 6000.93848,
+      "despawnTimeMs": 7501.648,
+      "targetX": 0.213829219,
+      "targetY": 0.293150067,
+      "result": "timeout",
+      "reactionTimeMs": null
+    },
+    {
+      "targetId": 5,
+      "spawnTimeMs": 7501.648,
+      "despawnTimeMs": 9002.029,
+      "targetX": 0.7134238,
+      "targetY": 0.0898579657,
+      "result": "timeout",
+      "reactionTimeMs": null
+    },
+    {
+      "targetId": 6,
+      "spawnTimeMs": 9002.029,
+      "despawnTimeMs": 10502.5176,
+      "targetX": 0.204235554,
+      "targetY": 0.367797524,
+      "result": "timeout",
+      "reactionTimeMs": null
+    },
+    {
+      "targetId": 7,
+      "spawnTimeMs": 10502.5176,
+      "despawnTimeMs": 12002.96,
+      "targetX": 0.5224463,
+      "targetY": 0.148828447,
+      "result": "timeout",
+      "reactionTimeMs": null
+    },
+    {
+      "targetId": 8,
+      "spawnTimeMs": 12002.96,
+      "despawnTimeMs": 13503.38,
+      "targetX": 0.17561847,
+      "targetY": 0.6833534,
+      "result": "timeout",
+      "reactionTimeMs": null
+    },
+    {
+      "targetId": 9,
+      "spawnTimeMs": 13503.38,
+      "despawnTimeMs": 15003.3418,
+      "targetX": 0.7621867,
+      "targetY": 0.5078189,
+      "result": "timeout",
+      "reactionTimeMs": null
+    }
+  ],
+  "clicks": []
+}
