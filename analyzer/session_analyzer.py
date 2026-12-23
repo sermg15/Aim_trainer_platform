@@ -76,6 +76,57 @@ def calculate_reaction_times(session):
         "standardDeviationMs": statistics.pstdev(reaction_times)
     }
 
+def get_region(x, y):
+    column = min(int(x * 3), 2)
+    row = min(int(y * 3), 2)
+
+    return row, column
+
+def calculate_spatial_performance(session):
+    regions = {}
+
+    # Inicializar las nueve regiones
+    for row in range(3):
+        for column in range(3):
+            regions[(row, column)] = {
+                "targets": [],
+                "clicks": []
+            }
+
+    # Distribuir objetivos
+    for target in session["targets"]:
+        region = get_region(
+            target["targetX"],
+            target["targetY"]
+        )
+
+        regions[region]["targets"].append(target)
+
+    # Distribuir clics
+    for click in session["clicks"]:
+        region = get_region(
+            click["posX"],
+            click["posY"]
+        )
+
+        regions[region]["clicks"].append(click)
+
+    # Calcular las métricas de cada región
+    results = []
+
+    for (row, column), region_data in regions.items():
+        summary = calculate_summary(region_data)
+        reaction_times = calculate_reaction_times(region_data)
+
+        results.append({
+            "row": row,
+            "column": column,
+            **summary,
+            "averageReactionTimeMs": reaction_times["averageMs"]
+        })
+
+    return results
+
 def analyze_session(session):
     return {
         "analysisVersion": "1.0",
@@ -90,7 +141,8 @@ def analyze_session(session):
         },
 
         "summary": calculate_summary(session),
-        "reactionTimes": calculate_reaction_times(session)
+        "reactionTimes": calculate_reaction_times(session),
+        "spatialPerformance": calculate_spatial_performance(session)
     }
 
 def main():
