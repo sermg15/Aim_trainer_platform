@@ -127,6 +127,63 @@ def calculate_spatial_performance(session):
 
     return results
 
+def calculate_session_progression(session):
+    targets = sorted(
+        session["targets"],
+        key=lambda target: target["spawnTimeMs"]
+    )
+
+    total_targets = len(targets)
+
+    base_size, remainder = divmod(total_targets, 3)
+
+    phases = ["start", "middle", "end"]
+
+    results = []
+    start_index = 0
+
+    for index, phase in enumerate(phases):
+
+        group_size = base_size
+
+        if index < remainder:
+            group_size += 1
+
+        end_index = start_index + group_size
+
+        group = targets[start_index:end_index]
+
+        targets_hit = sum(
+            1 for target in group
+            if target["result"] == "hit"
+        )
+
+        targets_timeout = len(group) - targets_hit
+
+        hit_rate = (
+            targets_hit / len(group) * 100
+            if len(group) > 0 else None
+        )
+
+        reaction_times = calculate_reaction_times({
+            "targets": group
+        })
+
+        results.append({
+            "phase": phase,
+            "firstTargetNumber": start_index + 1,
+            "lastTargetNumber": end_index,
+            "totalTargets": len(group),
+            "targetsHit": targets_hit,
+            "targetsTimeout": targets_timeout,
+            "hitRatePercent": hit_rate,
+            "averageReactionTimeMs": reaction_times["averageMs"]
+        })
+
+        start_index = end_index
+
+    return results
+
 def analyze_session(session):
     return {
         "analysisVersion": "1.0",
@@ -142,7 +199,8 @@ def analyze_session(session):
 
         "summary": calculate_summary(session),
         "reactionTimes": calculate_reaction_times(session),
-        "spatialPerformance": calculate_spatial_performance(session)
+        "spatialPerformance": calculate_spatial_performance(session),
+        "sessionProgression": calculate_session_progression(session)
     }
 
 def main():
