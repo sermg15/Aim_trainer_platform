@@ -398,6 +398,45 @@ def test_session_progression_without_hits():
         assert phase["hitRatePercent"] == 0.0
         assert phase["averageReactionTimeMs"] is None
 
+@pytest.mark.parametrize(
+    "total_targets, expected_sizes",
+    [
+        (10, [4, 3, 3]),
+        (20, [7, 7, 6]),
+        (30, [10, 10, 10])
+    ]
+)
+def test_session_progression_group_sizes(
+    total_targets,
+    expected_sizes
+):
+    session = {
+        "targets": [
+            {
+                "spawnTimeMs": index * 2000.0,
+                "result": "timeout",
+                "reactionTimeMs": None
+            }
+            for index in range(total_targets)
+        ]
+    }
+
+    result = calculate_session_progression(session)
+
+    assert len(result) == 3
+
+    assert [
+        phase["totalTargets"] for phase in result
+    ] == expected_sizes
+
+    assert [
+        phase["phase"] for phase in result
+    ] == ["start", "middle", "end"]
+
+    assert sum(
+        phase["totalTargets"] for phase in result
+    ) == total_targets
+
 ## -------------------
 ## Analysis Full Session Tests:
 ## -------------------
