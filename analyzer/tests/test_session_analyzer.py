@@ -6,7 +6,8 @@ from analyzer.session_analyzer import (
     calculate_reaction_times,
     get_region,
     calculate_spatial_performance,
-    calculate_session_progression
+    calculate_session_progression,
+    analyze_session
 )
 
 ## -------------------
@@ -397,3 +398,72 @@ def test_session_progression_without_hits():
         assert phase["hitRatePercent"] == 0.0
         assert phase["averageReactionTimeMs"] is None
 
+## -------------------
+## Analysis Full Session Tests:
+## -------------------
+
+def test_analyze_session(reference_session):
+    result = analyze_session(reference_session)
+
+    # Comprobar metadatos
+    assert result["analysisVersion"] == "1.0"
+
+    assert (
+        result["sessionId"]
+        == reference_session["sessionId"]
+    )
+
+    assert (
+        result["playerId"]
+        == reference_session["playerId"]
+    )
+
+    assert (
+        result["timestamp"]
+        == reference_session["timestamp"]
+    )
+
+    assert result["settings"] == {
+        "maxTargets": 10,
+        "targetSize": 1.0,
+        "targetLifetimeSeconds": 1.5
+    }
+
+    # Comprobar resumen general
+    summary = result["summary"]
+
+    assert summary["totalTargets"] == 10
+    assert summary["targetsHit"] == 7
+    assert summary["targetsTimeout"] == 3
+    assert summary["totalClicks"] == 8
+    assert summary["missedClicks"] == 1
+    assert summary["accuracyPercent"] == pytest.approx(87.5)
+    assert summary["hitRatePercent"] == pytest.approx(70.0)
+
+    # Comprobar tiempos de reacción
+    assert result["reactionTimes"]["sampleCount"] == 7
+
+    assert result["reactionTimes"]["averageMs"] == (
+        pytest.approx(500.0)
+    )
+
+    # Comprobar análisis espacial
+    spatial = result["spatialPerformance"]
+
+    assert len(spatial) == 9
+    assert sum(r["totalTargets"] for r in spatial) == 10
+    assert sum(r["targetsHit"] for r in spatial) == 7
+    assert sum(r["totalClicks"] for r in spatial) == 8
+
+    # Comprobar evolución
+    progression = result["sessionProgression"]
+
+    assert len(progression) == 3
+    assert sum(p["totalTargets"] for p in progression) == 10
+    assert sum(p["targetsHit"] for p in progression) == 7
+
+    # Comprobar que el resultado es serializable a JSON
+    serialized = json.dumps(result, allow_nan=False)
+    deserialized = json.loads(serialized)
+
+    assert deserialized == result
