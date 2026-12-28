@@ -1,10 +1,12 @@
 import pytest
+import json
 
 from analyzer.session_analyzer import (
     calculate_summary,
     calculate_reaction_times,
     get_region,
-    calculate_spatial_performance
+    calculate_spatial_performance,
+    calculate_session_progression
 )
 
 ## -------------------
@@ -257,3 +259,141 @@ def test_calculate_spatial_performance_empty_regions():
         assert region["accuracyPercent"] is None
         assert region["hitRatePercent"] is None
         assert region["averageReactionTimeMs"] is None
+
+## -------------------
+## Performance Progression Tests:
+## -------------------
+
+@pytest.fixture
+def reference_session():
+    reaction_times = [
+        100.0, 300.0, None, None,
+        400.0, 500.0, 600.0,
+        None, 700.0, 900.0
+    ]
+
+    targets = []
+    clicks = []
+
+    for index, reaction_time in enumerate(reaction_times):
+        spawn_time = index * 2000.0
+        hit = reaction_time is not None
+
+        if index < 4:
+            x, y = 0.1, 0.1
+        elif index < 7:
+            x, y = 0.5, 0.5
+        else:
+            x, y = 0.9, 0.9
+
+        targets.append({
+            "targetId": index,
+            "spawnTimeMs": spawn_time,
+            "despawnTimeMs": spawn_time + (
+                reaction_time if hit else 1500.0
+            ),
+            "targetX": x,
+            "targetY": y,
+            "result": "hit" if hit else "timeout",
+            "reactionTimeMs": reaction_time
+        })
+
+        if hit:
+            clicks.append({
+                "timeMs": spawn_time + reaction_time,
+                "posX": x,
+                "posY": y,
+                "hit": True,
+                "targetId": index
+            })
+
+    # clic fallido
+    clicks.insert(0, {
+        "timeMs": 50.0,
+        "posX": 0.2,
+        "posY": 0.2,
+        "hit": False,
+        "targetId": None
+    })
+
+    return {
+        "schemaVersion": "2.0",
+        "sessionId": "20260101_120000_000",
+        "playerId": "550e8400-e29b-41d4-a716-446655440000",
+        "timestamp": "2026-01-01T12:00:00Z",
+        "maxTargets": 10,
+        "targetSize": 1.0,
+        "targetLifetimeSeconds": 1.5,
+        "targets": targets,
+        "clicks": clicks
+    }
+
+def test_session_progression_metrics(reference_session):
+
+    # Se comprueba que el analizador ordena correctamente
+    reference_session["targets"].reverse()
+
+    result = calculate_session_progression(reference_session)
+
+    start, middle, end = result
+
+    # Start
+    assert start["firstTargetNumber"] == 1
+    assert start["lastTargetNumber"] == 4
+    assert start["totalTargets"] == 4
+    assert start["targetsHit"] == 2
+    assert start["targetsTimeout"] == 2
+    assert start["hitRatePercent"] == pytest.approx(50.0)
+    assert start["averageReactionTimeMs"] == pytest.approx(
+        200.0
+    )
+
+    # Middle
+    assert middle["firstTargetNumber"] == 5
+    assert middle["lastTargetNumber"] == 7
+    assert middle["totalTargets"] == 3
+    assert middle["targetsHit"] == 3
+    assert middle["targetsTimeout"] == 0
+    assert middle["hitRatePercent"] == pytest.approx(100.0)
+    assert middle["averageReactionTimeMs"] == pytest.approx(
+        500.0
+    )
+
+    # End
+    assert end["firstTargetNumber"] == 8
+    assert end["lastTargetNumber"] == 10
+    assert end["totalTargets"] == 3
+    assert end["targetsHit"] == 2
+    assert end["targetsTimeout"] == 1
+    assert end["hitRatePercent"] == pytest.approx(
+        66.6666667
+    )
+    assert end["averageReactionTimeMs"] == pytest.approx(
+        800.0
+    )
+
+def test_session_progression_without_hits():
+    session = {
+        "targets": [
+            {
+                "spawnTimeMs": index * 2000.0,
+                "result": "timeout",
+                "reactionTimeMs": None
+            }
+            for index in range(10)
+        ]
+    }
+
+    result = calculate_session_progression(session)
+
+    for phase in result:
+        assert phase["targetsHit"] == 0
+
+        assert (
+            phase["targetsTimeout"]
+            == phase["totalTargets"]
+        )
+
+        assert phase["hitRatePercent"] == 0.0
+        assert phase["averageReactionTimeMs"] is None
+
