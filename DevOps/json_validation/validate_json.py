@@ -184,6 +184,24 @@ def validate_clicks(session):
 
     return errors
 
+def validate_session_data(session, schema=None):
+    if schema is None:
+        schema = load_json(SCHEMA_PATH)
+        Draft202012Validator.check_schema(schema)
+
+    # Validación estructural
+    errors = validate_schema(session, schema)
+
+    if errors:
+        return errors
+
+    # Validación de coherencia
+    errors.extend(validate_session(session))
+    errors.extend(validate_targets(session))
+    errors.extend(validate_clicks(session))
+
+    return errors
+
 def validate_file(json_path, schema):
     print(f"\nValidando: {json_path.name}")
 
@@ -194,27 +212,10 @@ def validate_file(json_path, schema):
         print(f"  [ERROR] JSON inválido: {error}")
         return False
 
-    # Primero comprobamos la estructura.
-    schema_errors = validate_schema(session, schema)
-
-    if schema_errors:
-        print("  [ERROR] Fallos de JSON Schema:")
-
-        for error in schema_errors:
-            print(f"    - {error}")
-
-        # Si la estructura no es válida, no tiene sentido ejecutar
-        # comprobaciones lógicas que esperan campos concretos.
-        return False
-
-    errors = []
-
-    errors.extend(validate_session(session))
-    errors.extend(validate_targets(session))
-    errors.extend(validate_clicks(session))
+    errors = validate_session_data(session, schema)
 
     if errors:
-        print("  [ERROR] Fallos de coherencia:")
+        print("  [ERROR] Fallos de validación:")
 
         for error in errors:
             print(f"    - {error}")
@@ -222,7 +223,6 @@ def validate_file(json_path, schema):
         return False
 
     print("  [OK] JSON válido")
-
     return True
 
 
