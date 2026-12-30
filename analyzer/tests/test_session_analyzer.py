@@ -9,6 +9,7 @@ from analyzer.session_analyzer import (
     calculate_session_progression,
     analyze_session
 )
+from analyzer.session_analyzer import SessionValidationError
 
 ## -------------------
 ## Summary Tests:
@@ -506,3 +507,19 @@ def test_analyze_session(reference_session):
     deserialized = json.loads(serialized)
 
     assert deserialized == result
+
+## -------------------
+## Validation Tests:
+## -------------------
+
+def test_analyze_session_invalid_schema(reference_session):
+    del reference_session["targetSize"]
+
+    with pytest.raises(SessionValidationError, match="targetSize"):
+        analyze_session(reference_session)
+
+def test_analyze_session_invalid_logic(reference_session):
+    reference_session["maxTargets"] = 11
+
+    with pytest.raises(SessionValidationError, match="maxTargets"):
+        analyze_session(reference_session)

@@ -1,8 +1,13 @@
 import statistics
 import argparse
 import json
+import sys
 
 from pathlib import Path
+from DevOps.json_validation.validate_json import (
+    validate_session_data,
+    load_json
+)
 
 def calculate_summary(session):
     targets = session["targets"]
@@ -184,7 +189,15 @@ def calculate_session_progression(session):
 
     return results
 
+class SessionValidationError(ValueError):
+    pass
+
 def analyze_session(session):
+    errors = validate_session_data(session)
+
+    if errors:
+        raise SessionValidationError("\n".join(errors))
+    
     return {
         "analysisVersion": "1.0",
         "sessionId": session["sessionId"],
@@ -209,16 +222,28 @@ def main():
     parser.add_argument("session_file")
 
     args = parser.parse_args()
-
     session_path = Path(args.session_file)
 
-    with session_path.open("r", encoding="utf-8") as file:
-        session = json.load(file)
+    try:
+        session = load_json(session_path)
+        results = analyze_session(session)
 
-    results = analyze_session(session)
+    except json.JSONDecodeError as error:
+        print(f"JSON inválido: {error}", file=sys.stderr)
+        return 1
+
+    except OSError as error:
+        print(f"Error al leer un archivo: {error}", file=sys.stderr)
+        return 1
+
+    except SessionValidationError as error:
+        print(f"Sesión inválida:\n{error}", file=sys.stderr)
+        return 1
 
     print(json.dumps(results, indent=4, ensure_ascii=False))
 
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
